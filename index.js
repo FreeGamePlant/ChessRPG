@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { act1Map } from "./data/regions/the-glommy-fog/acts/act-1.js";
+import { act1Map, phase1Config } from "./data/regions/the-glommy-fog/acts/act1/index.js";
 
 const panels = {
   main: document.querySelector("#main-menu"),
@@ -272,10 +272,10 @@ function createWorldMap() {
   loading.hidden=true;
 
   function selectPhase(o) {
-    enter.disabled=false; enter.textContent="Selecionar fase";
+    const isPlayable = o.id === "phase-easy-0";\n    enter.disabled=!isPlayable; enter.textContent=isPlayable?"Jogar":"Bloqueada";
     title.textContent=o.name;
     const kind=o.kind==="phase-easy"?"Fase fácil":o.kind==="phase-medium"?"Fase média":o.kind==="phase-hard"?"Fase difícil":"Fase especial";
-    description.textContent=kind+" · The Glommy Fog · Ato 1";
+    description.textContent=kind+" · The Glommy Fog · Ato 1"+(isPlayable?" · Disponível":" · Esta fase ainda não foi desbloqueada");
     selection.textContent="Selecionada: "+o.name;
     enter.dataset.phaseId=o.id;
     dialog.hidden=false;
@@ -307,9 +307,171 @@ function createWorldMap() {
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
   canvas.addEventListener("wheel",e=>{e.preventDefault()},{passive:false});
   close.addEventListener("click",()=>{dialog.hidden=true;selection.textContent="Selecione uma fase no mapa"});
-  enter.addEventListener("click",()=>{const o=act1Map.objects.find(item=>item.id===enter.dataset.phaseId);if(o){description.textContent="A fase foi selecionada. O sistema de batalhas e rodadas será conectado nesta etapa.";enter.textContent="Fase selecionada";enter.disabled=true}});
+  enter.addEventListener("click",()=>{const o=act1Map.objects.find(item=>item.id===enter.dataset.phaseId);if(o?.id==="phase-easy-0")startPhaseOne();});
   const onResize=()=>resize();
   return {resize:onResize,destroy(){cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();canvas.remove();}};
+}
+
+
+const gameState = {
+  gcc: 0,
+  inventory: phase1Config.startingInventory.map(piece => ({...piece})),
+  color: "white",
+  deployed: [],
+  selectedPiece: null,
+  board: [],
+  turn: "player",
+  busy: false,
+  finished: false
+};
+const inventoryPanel=document.querySelector("#inventory-panel");
+const arsenalPanel=document.querySelector("#arsenal-panel");
+const battleScreen=document.querySelector("#battle-screen");
+const battleContent=document.querySelector("#battle-content");
+const battleStatus=document.querySelector("#battle-status");
+const symbolFor={pawn:"♟",rook:"♜",knight:"♞",bishop:"♝",queen:"♛",king:"♚"};
+const pieceName={pawn:"Peão",rook:"Torre",knight:"Cavalo",bishop:"Bispo",queen:"Dama",king:"Rei"};
+function closeGamePanels(){inventoryPanel.hidden=true;arsenalPanel.hidden=true}
+function renderInventory(){
+  document.querySelector("#inventory-gcc").textContent="GCCs: "+gameState.gcc;
+  document.querySelector("#inventory-cards").innerHTML=gameState.inventory.map(p=>`<article class="piece-card"><div class="piece-view"><div class="piece-model"><i></i></div></div><h3>${pieceName[p.type]} · Nível ${p.level}</h3><p>XP: ${p.xp} · Maestria disponível: ${p.masteryPoints}</p><p>Vidas: ${p.lives} · Velocidade: ${p.speedSeconds}s/casa · Reciprocidade: ${p.reciprocity}x</p><div class="card-actions"><button data-mastery="${p.id}">Maestrias</button></div></article>`).join("");
+}
+function renderArsenal(){
+  document.querySelector("#arsenal-gcc").textContent="GCCs: "+gameState.gcc;
+  const types=["pawn","rook","knight","bishop","queen","king"];
+  document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div class="piece-model ${i?"locked":""}"><i></i></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
+}
+document.querySelector("#inventory-open").addEventListener("click",()=>{closeGamePanels();renderInventory();inventoryPanel.hidden=false});
+document.querySelector("#arsenal-open").addEventListener("click",()=>{closeGamePanels();renderArsenal();arsenalPanel.hidden=false});
+document.querySelectorAll("[data-close-panel]").forEach(b=>b.addEventListener("click",closeGamePanels));
+document.querySelector("#inventory-cards").addEventListener("click",e=>{
+  const button=e.target.closest("[data-mastery]");if(!button)return;
+  const p=gameState.inventory.find(x=>x.id===button.dataset.mastery);if(!p)return;
+  const choice=prompt("Maestria de "+pieceName[p.type]+"\nPontos disponíveis: "+p.masteryPoints+"\nDigite: vidas, velocidade ou reciprocidade");
+  if(!choice||p.masteryPoints<1)return;
+  if(choice==="vidas")p.lives++;
+  else if(choice==="velocidade")p.speedSeconds=Math.max(1,p.speedSeconds-1);
+  else if(choice==="reciprocidade")p.reciprocity++;
+  else return;
+  p.masteryPoints--;renderInventory();
+});
+document.querySelector("#arsenal-cards").addEventListener("click",e=>{
+  const b=e.target.closest("[data-recruit]");if(!b||b.disabled||b.dataset.recruit!=="pawn")return;
+  gameState.gcc-=phase1Config.recruit.pawnCost;
+  gameState.inventory.push({id:"player-pawn-"+Date.now(),type:"pawn",level:1,xp:0,masteryPoints:0,lives:3,speedSeconds:10,reciprocity:1});
+  renderArsenal();
+});
+function startPhaseOne(){
+  closeGamePanels();
+  document.querySelector("#phase-dialog").hidden=true;
+  battleScreen.hidden=false;
+  gameState.deployed=[];gameState.selectedPiece=null;gameState.finished=false;gameState.busy=false;
+  battleContent.innerHTML='<h3>Escolha seu lado</h3><p>As peças mudarão de cor e suas regras de movimento seguirão o xadrez tradicional.</p><div class="color-choice"><button data-color="white">Jogar de brancas</button><button data-color="black">Jogar de pretas</button></div>';
+}
+battleContent.addEventListener("click",e=>{
+  const color=e.target.closest("[data-color]");if(color){gameState.color=color.dataset.color;renderDeployment();return}
+  const start=e.target.closest("#begin-battle");if(start){beginBattle();return}
+  const tile=e.target.closest("[data-tile]");if(tile)handleBattleTile(Number(tile.dataset.x),Number(tile.dataset.y));
+});
+document.querySelector("#battle-back").addEventListener("click",()=>{battleScreen.hidden=true;gameState.busy=false});
+function playerRows(){return gameState.color==="white"?[3,4]:[0,1]}
+function renderDeployment(){
+  gameState.board=Array.from({length:5},()=>Array(5).fill(null));
+  const enemyY=gameState.color==="white"?1:3;
+  gameState.board[enemyY][2]={id:"enemy-pawn-1",type:"pawn",side:"enemy",lives:1};
+  battleContent.innerHTML='<h3>Posicione suas peças</h3><p>Selecione uma peça do inventário e depois escolha uma casa da sua metade do tabuleiro. É obrigatório posicionar pelo menos uma peça.</p><div class="setup-row" id="deployment-pieces"></div><div class="battle-board" id="deployment-board"></div><p id="deployment-count">Peças posicionadas: 0</p><button class="battle-button" id="begin-battle" disabled>Começar batalha</button>';
+  renderDeploymentPieces();renderDeploymentBoard();
+}
+function renderDeploymentPieces(){
+  const host=document.querySelector("#deployment-pieces");
+  host.innerHTML=gameState.inventory.map(p=>`<button data-deploy="${p.id}" ${gameState.deployed.some(d=>d.id===p.id)?"disabled":""}>${pieceName[p.type]} · Nv. ${p.level}</button>`).join("");
+  host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
+}
+function renderDeploymentBoard(){
+  const host=document.querySelector("#deployment-board");if(!host)return;
+  host.innerHTML="";
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");
+    if(playerRows().includes(y))cell.classList.add("player-zone");
+    cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;
+    const piece=gameState.board[y][x];
+    if(piece)cell.innerHTML='<span class="battle-piece '+(piece.side==="enemy"?(gameState.color==="white"?"black":"white"):gameState.color)+'">'+symbolFor[piece.type]+'</span>';
+    host.appendChild(cell);
+  }
+  document.querySelector("#deployment-count").textContent="Peças posicionadas: "+gameState.deployed.length;
+  document.querySelector("#begin-battle").disabled=gameState.deployed.length<1;
+}
+function handleBattleTile(x,y){
+  if(gameState.finished||gameState.busy)return;
+  if(!document.querySelector("#deployment-board"))return;
+  if(!gameState.selectedPiece){battleStatus.textContent="Selecione primeiro uma peça do inventário.";return}
+  if(!playerRows().includes(y)||gameState.board[y][x]){battleStatus.textContent="Escolha uma casa livre na sua metade.";return}
+  const p=gameState.selectedPiece;
+  gameState.board[y][x]={id:p.id,type:p.type,side:"player",lives:p.lives,source:p};
+  gameState.deployed.push(p);gameState.selectedPiece=null;
+  renderDeploymentPieces();renderDeploymentBoard();
+}
+function beginBattle(){
+  if(!gameState.deployed.length)return;
+  gameState.turn="player";
+  renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");
+}
+function renderLiveBoard(message){
+  battleContent.innerHTML='<h3>Rodada 1</h3><p id="battle-instruction">'+message+'</p><div class="battle-board" id="live-board"></div><p id="battle-reward"></p>';
+  const host=document.querySelector("#live-board");
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;
+    const p=gameState.board[y][x];
+    if(p)cell.innerHTML='<span class="battle-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+'">'+symbolFor[p.type]+'</span>';
+    host.appendChild(cell);
+  }
+}
+let chosenUnit=null;
+function handleLiveTile(x,y){
+  const p=gameState.board[y][x];
+  if(gameState.turn!=="player"||gameState.busy||gameState.finished)return;
+  if(p?.side==="player"){chosenUnit={x,y,p};document.querySelector("#battle-instruction").textContent="Peão selecionado. Escolha uma casa válida.";return}
+  if(!chosenUnit)return;
+  const dx=x-chosenUnit.x,forward=gameState.color==="white"?-1:1,dy=y-chosenUnit.y;
+  const target=gameState.board[y][x];
+  const validForward=dx===0&&dy===forward&&!target;
+  const validDouble=dx===0&&dy===2*forward&&!target&&chosenUnit.y===(gameState.color==="white"?4:0)&&!gameState.board[chosenUnit.y+forward][x];
+  const validCapture=Math.abs(dx)===1&&dy===forward&&target?.side==="enemy";
+  if(!validForward&&!validDouble&&!validCapture){document.querySelector("#battle-instruction").textContent="Movimento inválido para um peão.";return}
+  const steps=Math.abs(dy);
+  gameState.busy=true;gameState.turn="enemy";
+  document.querySelector("#battle-instruction").textContent="Movendo... "+(steps*chosenUnit.p.speedSeconds)+" segundos.";
+  const from={...chosenUnit};chosenUnit=null;
+  setTimeout(()=>{
+    if(validCapture){
+      gameState.board[y][x]=null;
+      const source=from.p.source;source.xp+=phase1Config.rewards.xp;
+      if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
+      gameState.gcc+=phase1Config.rewards.gcc;
+      document.querySelector("#battle-reward").textContent="Peão inimigo eliminado! +10 GCCs e +10 XP.";
+      gameState.finished=true;gameState.busy=false;renderLiveBoard("Vitória! Todas as peças adversárias foram eliminadas.");
+      document.querySelector("#battle-status").textContent="Vitória";
+      return;
+    }
+    gameState.board[from.y][from.x]=null;gameState.board[y][x]=from.p;
+    renderLiveBoard("Turno do adversário...");
+    setTimeout(enemyTurn,700);
+  },steps*from.p.speedSeconds*1000);
+}
+battleContent.addEventListener("click",e=>{const tile=e.target.closest("#live-board [data-x]");if(tile)handleLiveTile(Number(tile.dataset.x),Number(tile.dataset.y))});
+function enemyTurn(){
+  if(gameState.finished)return;
+  let enemy=null,player=null;
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){const p=gameState.board[y][x];if(p?.side==="enemy")enemy={x,y,p};if(p?.side==="player")player={x,y,p}}
+  if(!enemy||!player){gameState.finished=true;return}
+  const forward=gameState.color==="white"?1:-1;
+  if(Math.abs(player.x-enemy.x)===1&&player.y-enemy.y===forward){
+    gameState.board[player.y][player.x]=null;gameState.finished=true;gameState.busy=false;
+    renderLiveBoard("Sua peça foi capturada. Fim da batalha.");document.querySelector("#battle-status").textContent="Derrota";return;
+  }
+  const ny=enemy.y+forward;
+  if(ny>=0&&ny<5&&!gameState.board[ny][enemy.x]){gameState.board[enemy.y][enemy.x]=null;gameState.board[ny][enemy.x]=enemy.p}
+  gameState.turn="player";gameState.busy=false;renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");
 }
 
 document.addEventListener("click", event => {
