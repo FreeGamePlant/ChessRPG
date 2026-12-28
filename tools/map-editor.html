@@ -84,12 +84,12 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=null,
 const mats={};
 function material(color,roughness=.88,extra={}){return new THREE.MeshStandardMaterial({color,roughness,...extra})}
 function makeMesh(geo,mat,x,y,z,parent=objectGroup){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function clearGroup(g){while(g.children.length){const c=g.children.pop();c.traverse?.(n=>{n.geometry?.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}}
+function clearGroup(g){while(g.children.length){const c=g.children[g.children.length-1];g.remove(c);c.traverse?.(n=>{n.geometry?.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}}
 function boardMaterial(color){return material(color,1)}
 function parity(x,y){return(x+y)%2===1}
-function buildGround(){clearGroup(groundGroup);const a=$('floorA').value,b=$('floorB').value;for(let z=0;z<state.height;z++)for(let x=0;x<state.width;x++){const dark=parity(x,z),m=makeMesh(new THREE.BoxGeometry(.99,.22,.99),boardMaterial(dark?b:a),x-state.width/2+.5,-.13,z-state.height/2+.5,groundGroup);m.userData={tile:true,x,z};}const base=makeMesh(new THREE.BoxGeometry(state.width,.22,state.height),material('#252b35'),0,-.36,0,groundGroup);base.receiveShadow=true}
+function buildGround(){clearGroup(groundGroup);const a=$('floorA').value,b=$('floorB').value;for(let z=0;z<state.height;z++)for(let x=0;x<state.width;x++){const dark=parity(x,z),m=makeMesh(new THREE.BoxGeometry(.99,.22,.99),boardMaterial(dark?a:b),x-state.width/2+.5,-.13,z-state.height/2+.5,groundGroup);m.userData={tile:true,x,z};}const base=makeMesh(new THREE.BoxGeometry(state.width,.22,state.height),material('#252b35'),0,-.36,0,groundGroup);base.receiveShadow=true}
 function tone(o){return parity(o.x,o.y)?'#70452b':'#b98250'}
-function createObject(o){const g=new THREE.Group();g.position.set(o.x-state.width/2+.5,0,o.y-state.height/2+.5);g.userData.objectId=o.id;const one=material('#8c969f'),wood=material('#806044'),stone=material('#737d88'),gold=material('#d3a849'),fire=material('#e87531'),green=material('#536c58');
+function createObject(o){const g=new THREE.Group();g.position.set(o.x-state.width/2+.5+((o.width||1)-1)/2,0,o.y-state.height/2+.5+((o.height||1)-1)/2);g.userData.objectId=o.id;const one=material('#8c969f'),wood=material('#806044'),stone=material('#737d88'),gold=material('#d3a849'),fire=material('#e87531'),green=material('#536c58');
 const add=(geo,mat,x=0,y=0,z=0)=>{const m=makeMesh(geo,mat,x,y,z,g);m.userData.objectId=o.id;return m};
 switch(o.kind){
 case'road':add(new THREE.BoxGeometry(.98,.035,.98),material(tone(o)),0,.015,0);break;
