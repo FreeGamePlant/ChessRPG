@@ -34,10 +34,13 @@
       </div>
 
       <section class="world-screen" id="start-panel" hidden aria-label="Mapa de exploração da Região The Glommy Fog">
-        <header class="world-header"><div><p class="eyebrow">REGIÃO 01</p><h2>THE GLOMMY FOG</h2><p class="world-act">ATO 1 · O CAMINHO NA NEBLINA</p></div><button class="world-back" type="button" data-action="back">← Menu</button></header>
+        <header class="world-header"><div><p class="eyebrow">REGIÃO 01</p><h2>THE GLOMMY FOG</h2><p class="world-act">ATO 1 · O CAMINHO NA NEBLINA</p></div><div class="world-tools"><button class="world-tool" id="inventory-open" type="button">Inventário</button><button class="world-tool" id="arsenal-open" type="button">Arsenal</button><button class="world-back" type="button" data-action="back">← Menu</button></div></header>
         <div class="world-viewport" id="world-viewport"><div id="world-scene" aria-label="Mapa tridimensional de exploração"></div><div class="world-loading" id="world-loading">Carregando mapa...</div></div>
         <footer class="world-footer"><span>REGIÃO: THE GLOMMY FOG</span><span>ATO: 1</span><span id="world-selection">Selecione uma fase no mapa</span></footer>
         <section class="phase-dialog" id="phase-dialog" hidden aria-live="polite"><button class="phase-close" type="button" id="phase-close" aria-label="Fechar">×</button><p class="eyebrow">PONTO DE FASE</p><h3 id="phase-title">Fase</h3><p id="phase-description"></p><button class="menu-button menu-button--primary" id="phase-enter" type="button">Selecionar fase</button></section>
+        <section class="game-overlay" id="inventory-panel" hidden><div class="game-panel"><button class="panel-close" data-close-panel>×</button><p class="eyebrow">SEU EXÉRCITO</p><h2>Inventário</h2><p id="inventory-gcc">GCCs: 0</p><div class="card-list" id="inventory-cards"></div></div></section>
+        <section class="game-overlay" id="arsenal-panel" hidden><div class="game-panel"><button class="panel-close" data-close-panel>×</button><p class="eyebrow">RECRUTAMENTO</p><h2>Arsenal</h2><p id="arsenal-gcc">GCCs: 0</p><div class="card-list" id="arsenal-cards"></div></div></section>
+        <section class="battle-screen" id="battle-screen" hidden><header class="battle-header"><button id="battle-back">← Mapa</button><div><p class="eyebrow">THE GLOMMY FOG · ATO 1</p><h2 id="battle-title">Fase 1</h2></div><span id="battle-status">Preparação</span></header><main class="battle-content" id="battle-content"></main></section>
       </section>
       <!-- START PANEL CONTENT REMOVED -->
       <section class="menu-content menu-subpage" id="legacy-start-panel" hidden aria-labelledby="start-title">
