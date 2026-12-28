@@ -241,8 +241,8 @@ h2 {
 .world-header{z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 22px;background:linear-gradient(90deg,rgba(12,18,29,.98),rgba(24,35,51,.94));border-bottom:2px solid #8d7549}
 .world-header .eyebrow{margin:0 0 5px;font-size:8px}.world-header h2{margin:0;color:#fff0c9;font-size:clamp(15px,2.4vw,25px);line-height:1.5;text-shadow:3px 3px #49391f}.world-act{margin:3px 0 0;color:#c0c1c8;font-size:8px;line-height:1.7}
 .world-back{padding:10px 14px;border:2px solid #8c754b;background:#292f3c;color:#f4f1e9;font:inherit;font-size:9px;cursor:pointer}
-.world-viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:#182638}#world-scene{position:absolute;inset:0}#world-scene canvas{display:block;width:100%;height:100%;touch-action:none}
-.world-loading{position:absolute;inset:0;display:grid;place-items:center;background:#182638;color:#f4d995;font-size:10px}
+.world-viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:#000000}#world-scene{position:absolute;inset:0}#world-scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.world-loading{position:absolute;inset:0;display:grid;place-items:center;background:#000000;color:#f4d995;font-size:10px}
 .world-footer{z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 18px;background:#111925;border-top:1px solid #435064;color:#c5c8d0;font-size:7px;line-height:1.8}
 .phase-dialog{position:absolute;z-index:4;left:50%;bottom:70px;transform:translateX(-50%);width:min(90%,390px);padding:25px 22px 20px;border:3px solid var(--gold);background:rgba(17,25,37,.97);box-shadow:0 8px 35px #0009;text-align:center}
 .phase-dialog .eyebrow{margin:0 0 10px}.phase-dialog h3{margin:0;color:#fff0c9;font-size:15px;line-height:1.7}.phase-dialog p:not(.eyebrow){color:#c0c1c8;font-size:9px;line-height:2;margin:10px 0 17px}
@@ -260,6 +260,6 @@ h2 {
 .menu-frame:has(.world-screen:not([hidden])){position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;padding:0;border:0;box-shadow:none;background:#0c111b}
 .world-screen{width:100%;height:100%;min-height:0;border:0;box-shadow:none}
 .world-header{padding:clamp(12px,2vh,24px) clamp(18px,3vw,48px)}
-.world-viewport{background:radial-gradient(ellipse at 50% 45%,#263247 0%,#151e2b 72%)}
+.world-viewport{background:#000000}
 .world-footer{padding:12px clamp(18px,3vw,48px)}
 @media(max-width:650px){.menu-frame:has(.world-screen:not([hidden])){width:100vw;height:100dvh}.world-screen{width:100%;height:100%;min-height:0}}
