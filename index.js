@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { act1Map, phase1Config } from "./data/regions/the-glommy-fog/acts/act1/index.js";
 import { createStandardChessPieceModel } from "./data/models/standardChessPiece.js";
+import { createChessTutorial } from "./data/tutorial.js";
 
 const panels = {
   main: document.querySelector("#main-menu"),
@@ -8,6 +9,8 @@ const panels = {
   settings: document.querySelector("#settings-panel"),
 };
 const status = document.querySelector("#screen-status");
+const tutorial = createChessTutorial();
+let introStarted = false;
 let worldInitialized = false;
 let worldCleanup = null;
 
@@ -23,6 +26,7 @@ function showPanel(name) {
     } else {
       worldCleanup?.resize();
     }
+    if (!introStarted) { introStarted = true; setTimeout(() => tutorial.start(), 250); }
   } else if (name === "settings") {
     status.textContent = "As configurações serão adicionadas posteriormente.";
   } else {
@@ -346,8 +350,8 @@ function renderArsenal(){
   document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div class="piece-model ${i?"locked":""} piece-model--${type}"><i></i></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
 }
 document.querySelector("#inventory-open").addEventListener("click",()=>{closeGamePanels();renderInventory();inventoryPanel.hidden=false});
-document.querySelector("#arsenal-open").addEventListener("click",()=>{closeGamePanels();renderArsenal();arsenalPanel.hidden=false});
-document.querySelectorAll("[data-close-panel]").forEach(b=>b.addEventListener("click",closeGamePanels));
+document.querySelector("#arsenal-open").addEventListener("click",()=>{closeGamePanels();renderArsenal();arsenalPanel.hidden=false;tutorial.arsenalOpened()});
+document.querySelectorAll("[data-close-panel]").forEach(b=>b.addEventListener("click",()=>{const wasArsenal=!arsenalPanel.hidden;closeGamePanels();if(wasArsenal)tutorial.arsenalClosed()}));
 document.querySelector("#inventory-cards").addEventListener("click",e=>{
   const button=e.target.closest("[data-mastery]");if(!button)return;
   const p=gameState.inventory.find(x=>x.id===button.dataset.mastery);if(!p)return;
@@ -368,17 +372,19 @@ document.querySelector("#arsenal-cards").addEventListener("click",e=>{
   gameState.gcc-=phase1Config.recruit.pawnCost;
   gameState.inventory.push({id:"player-pawn-"+Date.now(),type:"pawn",level:1,xp:0,masteryPoints:0,lives:3,speedSeconds:10,reciprocity:1});
   renderArsenal();
+  tutorial.pieceRecruited();
 });
 function startPhaseOne(){
   closeGamePanels();
   document.querySelector("#phase-dialog").hidden=true;
   battleScreen.hidden=false;
   gameState.deployed=[];gameState.selectedPiece=null;gameState.finished=false;gameState.busy=false;
+  tutorial.phaseEntered();
   battleContent.innerHTML='<h3>Escolha seu lado</h3><p>As peças mudarão de cor e suas regras de movimento seguirão o xadrez tradicional.</p><div class="color-choice"><button data-color="white">Jogar de brancas</button><button data-color="black">Jogar de pretas</button></div>';
 }
 battleContent.addEventListener("click",e=>{
-  const color=e.target.closest("[data-color]");if(color){gameState.color=color.dataset.color;renderDeployment();return}
-  const start=e.target.closest("#begin-battle");if(start){beginBattle();return}
+  const color=e.target.closest("[data-color]");if(color){gameState.color=color.dataset.color;renderDeployment();tutorial.sideChosen();return}
+  const start=e.target.closest("#begin-battle");if(start){tutorial.beforeBattle();setTimeout(()=>{if(!tutorial.isActive())beginBattle()},2500);return}
   const tile=e.target.closest("[data-tile]");if(tile)handleBattleTile(Number(tile.dataset.x),Number(tile.dataset.y));
 });
 document.querySelector("#battle-back").addEventListener("click",()=>{battleScreen.hidden=true;gameState.busy=false});
