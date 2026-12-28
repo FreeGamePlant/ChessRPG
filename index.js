@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { act1Map, phase1Config } from "./data/regions/the-glommy-fog/acts/act1/index.js";
+import { createStandardChessPieceModel } from "./data/models/standardChessPiece.js";
 
 const panels = {
   main: document.querySelector("#main-menu"),
@@ -317,8 +318,8 @@ function createWorldMap() {
 
 
 const gameState = {
-  gcc: 0,
-  inventory: phase1Config.startingInventory.map(piece => ({...piece})),
+  gcc: 10,
+  inventory: [],
   color: "white",
   deployed: [],
   selectedPiece: null,
@@ -341,7 +342,7 @@ function renderInventory(){
 }
 function renderArsenal(){
   document.querySelector("#arsenal-gcc").textContent="GCCs: "+gameState.gcc;
-  const types=["pawn","rook","knight","bishop","queen","king"];
+  const types=["pawn","knight","bishop","rook","queen"];
   document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div class="piece-model ${i?"locked":""} piece-model--${type}"><i></i></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
 }
 document.querySelector("#inventory-open").addEventListener("click",()=>{closeGamePanels();renderInventory();inventoryPanel.hidden=false});
@@ -394,17 +395,51 @@ function renderDeploymentPieces(){
   host.innerHTML=gameState.inventory.map(p=>`<button data-deploy="${p.id}" ${gameState.deployed.some(d=>d.id===p.id)?"disabled":""}>${pieceName[p.type]} · Nv. ${p.level}</button>`).join("");
   host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
 }
+function renderBattle3D(host){
+  const scene=new THREE.Scene();scene.background=new THREE.Color("#101722");
+  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+  renderer.domElement.className="battle-3d-canvas";
+  scene.add(new THREE.HemisphereLight(0xffe6c4,0x30384a,2));
+  const key=new THREE.DirectionalLight(0xffd39a,3);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+  scene.add(new THREE.AmbientLight(0x8da8ce,.55));
+  const board=new THREE.Group();scene.add(board);
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    const tile=new THREE.Mesh(new THREE.BoxGeometry(.98,.16,.98),new THREE.MeshStandardMaterial({color:(x+y)%2?0x526274:0xd8c9a6,roughness:.9}));
+    tile.position.set(x-2,0,y-2);tile.receiveShadow=true;board.add(tile);
+  }
+  const plinth=new THREE.Mesh(new THREE.BoxGeometry(5.2,.28,5.2),new THREE.MeshStandardMaterial({color:0x34291e,roughness:.85}));
+  plinth.position.y=-.2;plinth.receiveShadow=true;board.add(plinth);
+  const modelTypes={pawn:"pawn",knight:"horse",bishop:"bishop",rook:"rook",queen:"queen"};
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    const p=gameState.board[y]?.[x];if(!p)continue;
+    const isLight=p.side==="player"?gameState.color==="white":gameState.color!=="white";
+    const model=createStandardChessPieceModel(THREE,modelTypes[p.type]||"pawn",{primaryColor:isLight?0xf0e8d8:0x24262b,accentColor:isLight?0xb9a987:0x090a0d});
+    model.scale.setScalar(.72);model.position.set(x-2,.09,y-2);model.rotation.y=isLight?0:Math.PI;board.add(model);
+  }
+  let yaw=.18,pitch=.72,distance=9.8,drag=null;
+  const update=()=>{camera.position.set(distance*Math.sin(pitch)*Math.sin(yaw),distance*Math.cos(pitch),distance*Math.sin(pitch)*Math.cos(yaw));camera.lookAt(0,0,0)};
+  update();
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
+  const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  let frame=0;const draw=()=>{frame=requestAnimationFrame(draw);renderer.render(scene,camera)};draw();
+  renderer.domElement.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+  renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw-=dx*.008;pitch=Math.max(.18,Math.min(1.42,pitch-dy*.008));drag={x:e.clientX,y:e.clientY};update()});
+  renderer.domElement.addEventListener("pointerup",()=>{drag=null});
+  host._battle3dCleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.domElement.remove()};
+}
+
 function renderDeploymentBoard(){
   const host=document.querySelector("#deployment-board");if(!host)return;
   host.innerHTML="";
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
     const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");
     if(playerRows().includes(y))cell.classList.add("player-zone");
-    cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;
-    const piece=gameState.board[y][x];
-    if(piece)cell.innerHTML='<div class="piece-model board-piece '+(piece.side==="enemy"?(gameState.color==="white"?"black":"white"):gameState.color)+'"><i></i></div>';
-    host.appendChild(cell);
+    cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;host.appendChild(cell);
   }
+  renderBattle3D(host);
   document.querySelector("#deployment-count").textContent="Peças posicionadas: "+gameState.deployed.length;
   document.querySelector("#begin-battle").disabled=gameState.deployed.length<1;
 }
@@ -427,11 +462,9 @@ function renderLiveBoard(message){
   battleContent.innerHTML='<h3>Rodada 1</h3><p id="battle-instruction">'+message+'</p><div class="battle-board" id="live-board"></div><p id="battle-reward"></p>';
   const host=document.querySelector("#live-board");
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;
-    const p=gameState.board[y][x];
-    if(p)cell.innerHTML='<div class="piece-model board-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+(gameState.jumpingId===p.id?" jumping":"")+'"><i></i></div>';
-    host.appendChild(cell);
+    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;host.appendChild(cell);
   }
+  renderBattle3D(host);
 }
 let chosenUnit=null;
 function handleLiveTile(x,y){
