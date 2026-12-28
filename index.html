@@ -1,1 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="Chess RPG — uma aventura estratégica inspirada no xadrez.">
+  <title>Chess RPG</title>
+  <link rel="stylesheet" href="./index.css">
+  <script type="module" src="./index.js"></script>
+</head>
+<body>
+  <main id="app">
+    <div class="background-shade" aria-hidden="true"></div>
 
+    <section class="menu-frame" aria-labelledby="game-title">
+      <div class="menu-content" id="main-menu">
+        <p class="eyebrow">FREE GAME PLANT APRESENTA</p>
+        <h1 id="game-title">CHESS <span>RPG</span></h1>
+        <p class="menu-description">O mundo do xadrez está esperando por você.</p>
+
+        <nav class="menu-actions" aria-label="Menu principal">
+          <button class="menu-button menu-button--primary" type="button" data-action="start">
+            Iniciar aventura
+          </button>
+          <button class="menu-button" type="button" data-action="settings">
+            Configurações
+          </button>
+        </nav>
+
+        <p class="menu-version">EM DESENVOLVIMENTO</p>
+      </div>
+
+      <section class="menu-content menu-subpage" id="start-panel" hidden aria-labelledby="start-title">
+        <p class="eyebrow">SUA JORNADA COMEÇA AQUI</p>
+        <h2 id="start-title">A aventura está sendo preparada</h2>
+        <p class="menu-description">
+          O novo sistema de fases e batalhas do Chess RPG está em construção.
+        </p>
+        <button class="menu-button menu-button--primary" type="button" data-action="back">
+          Voltar ao menu
+        </button>
+      </section>
+
+      <section class="menu-content menu-subpage" id="settings-panel" hidden aria-labelledby="settings-title">
+        <p class="eyebrow">CHESS RPG</p>
+        <h2 id="settings-title">Configurações</h2>
+        <p class="menu-description">
+          As opções de áudio, vídeo e controles serão adicionadas junto aos respectivos sistemas.
+        </p>
+        <button class="menu-button menu-button--primary" type="button" data-action="back">
+          Voltar ao menu
+        </button>
+      </section>
+    </section>
+
+    <footer class="screen-footer">FREE GAME PLANT · CONSISTÊNCIA E PERTINÊNCIA</footer>
+    <p class="screen-reader-status" id="screen-status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
