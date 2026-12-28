@@ -88,7 +88,110 @@ function createWorldMap() {
   }
   addMesh(ground, new THREE.BoxGeometry(act1Map.width,.22,act1Map.height), material("#252b35"),0,-.36,0);
 
-  // O exterior do tabuleiro permanece completamente preto; somente o mapa do Ato 1 é renderizado.
+  // Atmosfera externa: muralha de nuvens na borda e céu cósmico em pixel art.
+  const atmosphere = new THREE.Group();
+  scene.add(atmosphere);
+
+  const cloudMaterial = new THREE.MeshStandardMaterial({
+    color: "#d8e0e8",
+    roughness: 1,
+    transparent: true,
+    opacity: .9,
+    depthWrite: false
+  });
+  const cloudShadowMaterial = new THREE.MeshStandardMaterial({
+    color: "#8999ad",
+    roughness: 1,
+    transparent: true,
+    opacity: .48,
+    depthWrite: false
+  });
+  const cloudGeometry = new THREE.SphereGeometry(1, 10, 8);
+  function cloudPuff(x, y, z, sx, sy, sz, shadow = false) {
+    const puff = new THREE.Mesh(cloudGeometry, shadow ? cloudShadowMaterial : cloudMaterial);
+    puff.position.set(x, y, z);
+    puff.scale.set(sx, sy, sz);
+    atmosphere.add(puff);
+  }
+
+  // Nuvens densas contornam o mapa sem cobrir o interior do tabuleiro.
+  const edgeX = act1Map.width / 2 + .12;
+  const edgeZ = act1Map.height / 2 + .12;
+  for (let side = 0; side < 4; side++) {
+    const horizontal = side < 2;
+    const length = horizontal ? act1Map.width + 1.5 : act1Map.height + 1.5;
+    const steps = Math.ceil(length / .72);
+    for (let i = 0; i <= steps; i++) {
+      const t = -length / 2 + length * i / steps;
+      const wobble = Math.sin(i * 1.73 + side * 2.1) * .22;
+      const x = horizontal ? t : (side === 2 ? -edgeX : edgeX) + wobble;
+      const z = horizontal ? (side === 0 ? -edgeZ : edgeZ) + wobble : t;
+      const scale = .62 + (Math.sin(i * 2.37 + side) + 1) * .2;
+      cloudPuff(x, .48 + (i % 3) * .12, z, scale, .48 + scale * .16, scale * 1.12, true);
+      cloudPuff(x + wobble * .45, .76 + (i % 4) * .1, z - wobble * .35, scale * .82, .55 + scale * .2, scale, false);
+      if (i % 2 === 0) {
+        cloudPuff(x - .18, 1.12 + (i % 3) * .07, z + .12, scale * .66, .43, scale * .72, false);
+      }
+    }
+  }
+  // Reforço volumétrico nos quatro cantos da muralha.
+  for (const x of [-edgeX, edgeX]) for (const z of [-edgeZ, edgeZ]) {
+    for (let i = 0; i < 5; i++) {
+      cloudPuff(x + Math.cos(i * 1.25) * .48, .55 + i * .17, z + Math.sin(i * 1.25) * .48,
+        .72 - i * .045, .52, .72 - i * .045, i < 2);
+    }
+  }
+
+  // Estrelas quadradas espalhadas pelo céu; o exterior continua preto puro.
+  const starColors = ["#ffffff", "#b8d5ff", "#e5caff", "#ffe4aa", "#83baff"];
+  let seed = 73129;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 520; i++) {
+    const x = (random() - .5) * 88;
+    const y = 9 + random() * 39;
+    const z = (random() - .5) * 88;
+    const size = .035 + random() * .075;
+    const star = new THREE.Mesh(
+      new THREE.BoxGeometry(size, size, size),
+      new THREE.MeshBasicMaterial({ color: starColors[Math.floor(random() * starColors.length)] })
+    );
+    star.position.set(x, y, z);
+    atmosphere.add(star);
+  }
+
+  // Pequenas galáxias em espiral, compostas por blocos quadrados luminosos.
+  function pixelGalaxy(cx, cy, cz, radius, arms, tint) {
+    const palette = [tint, "#c9b8ff", "#8ba9ff", "#fff0c9"];
+    for (let i = 0; i < 150; i++) {
+      const arm = i % arms;
+      const progress = random();
+      const angle = arm * Math.PI * 2 / arms + progress * Math.PI * 2.25;
+      const spread = .18 + progress * radius;
+      const x = cx + Math.cos(angle) * spread + (random() - .5) * .75;
+      const y = cy + (random() - .5) * (1.3 + progress * 1.8);
+      const z = cz + Math.sin(angle) * spread + (random() - .5) * .75;
+      const size = .055 + random() * .11;
+      const pixel = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size, size),
+        new THREE.MeshBasicMaterial({ color: palette[Math.floor(random() * palette.length)] })
+      );
+      pixel.position.set(x, y, z);
+      atmosphere.add(pixel);
+    }
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(.42, .22, .42),
+      new THREE.MeshBasicMaterial({ color: tint })
+    );
+    core.position.set(cx, cy, cz);
+    atmosphere.add(core);
+  }
+  pixelGalaxy(-27, 29, -25, 3.8, 3, "#d9a7ff");
+  pixelGalaxy(25, 34, -30, 4.6, 4, "#83c7ff");
+  pixelGalaxy(-31, 24, 28, 3.2, 3, "#ffca91");
+  pixelGalaxy(30, 27, 25, 2.7, 2, "#a6b5ff");
 
   function buildObject(o) {
     const group = new THREE.Group();
