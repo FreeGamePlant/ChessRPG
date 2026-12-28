@@ -249,3 +249,5 @@ h2 {
 .phase-dialog .menu-button{width:100%;font-size:9px}.phase-dialog .menu-button:disabled{opacity:.65;cursor:default}
 .phase-close{position:absolute;top:5px;right:8px;border:0;background:transparent;color:#c0c1c8;font:24px/1 system-ui;cursor:pointer}
 @media(max-width:650px){.world-screen{width:100%;height:calc(100dvh - 30px);min-height:440px}.world-header{padding:10px 12px}.world-footer{justify-content:center;text-align:center}.world-footer span{width:100%}.phase-dialog{bottom:58px}}
+
+.menu-frame:has(.world-screen:not([hidden])){width:min(96vw,1296px);padding:7px}
