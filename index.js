@@ -399,7 +399,7 @@ battleContent.addEventListener("click",e=>{
   const start=e.target.closest("#begin-battle");if(start){tutorial.beforeBattle(beginBattle);return}
   const tile=e.target.closest("[data-tile]");if(tile)handleBattleTile(Number(tile.dataset.x),Number(tile.dataset.y));
 });
-document.querySelector("#battle-back").addEventListener("click",()=>{battleScreen.hidden=true;gameState.busy=false});
+document.querySelector("#battle-back").addEventListener("click",()=>{activeBattle3DCleanup?.();activeBattle3DCleanup=null;battleScreen.hidden=true;gameState.busy=false});
 function playerRows(){return gameState.color==="white"?[3,4]:[0,1]}
 function renderDeployment(){
   gameState.board=Array.from({length:5},()=>Array(5).fill(null));
@@ -413,7 +413,9 @@ function renderDeploymentPieces(){
   host.innerHTML=gameState.inventory.map(p=>`<button data-deploy="${p.id}" ${gameState.deployed.some(d=>d.id===p.id)?"disabled":""}>${pieceName[p.type]} · Nv. ${p.level}</button>`).join("");
   host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
 }
+let activeBattle3DCleanup=null;
 function renderBattle3D(host){
+  activeBattle3DCleanup?.();
   host._battle3dCleanup?.();
   const scene=new THREE.Scene();scene.background=new THREE.Color("#101722");
   const camera=new THREE.PerspectiveCamera(42,1,.1,100);
@@ -450,6 +452,7 @@ function renderBattle3D(host){
   host.addEventListener("pointerup",()=>{suppressOrbitClick=orbitMoved;drag=null;if(orbitMoved)setTimeout(()=>{suppressOrbitClick=false},0)});
   host.addEventListener("click",e=>{if(suppressOrbitClick){e.stopPropagation();e.preventDefault()}},true);
   host._battle3dCleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.domElement.remove()};
+  activeBattle3DCleanup=host._battle3dCleanup;
 }
 
 function renderDeploymentBoard(){
