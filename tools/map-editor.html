@@ -39,9 +39,9 @@ button{padding:8px 9px;border:1px solid #58677c;border-radius:4px;background:#26
 <button data-kind="phase-special">✧ Fase especial</button><button data-kind="phase-sub-boss">♞ Fase sub-boss</button>
 <button data-kind="phase-boss">♛ Fase boss</button><button data-kind="phase-medium">② Fase média</button>
 <button data-kind="phase-hard">③ Fase difícil</button><button data-kind="bridge">▤ Ponte</button>
-<button data-kind="road">▰ Estrada</button><button data-kind="raw-square">⌫ Casa bruta (apagar)</button>
+<button data-kind="road">▰ Estrada</button><button data-kind="locked-gate">▥ Portão trancado</button><button data-kind="raw-square">⌫ Casa bruta (apagar)</button>
 </div>
-<p class="hint">Selecione um elemento e clique numa casa. A estrada herda o tom marrom da casa correspondente: clara sobre casa branca e escura sobre casa preta. Casa bruta apaga objetos, não o terreno.</p>
+<p class="hint">Selecione um elemento e clique numa casa. A estrada herda o tom marrom da casa correspondente. O lago ocupa uma casa inteira e alterna entre azul claro e azul escuro conforme a cor do terreno. O portão trancado é um obstáculo de cenário. Casa bruta apaga objetos, não o terreno.</p>
 <div class="actions"><button id="export" class="primary">Exportar JSON</button><button id="import">Importar JSON</button></div><input id="fileInput" type="file" accept=".json,application/json" hidden>
 <p class="hint" id="saveStatus" role="status">Nenhum JSON exportado nesta sessão.</p>
 </aside>
@@ -68,7 +68,7 @@ button{padding:8px 9px;border:1px solid #58677c;border-radius:4px;background:#26
 import * as THREE from 'three';
 (()=>{
 const $=id=>document.getElementById(id),host=$('scene');
-const labels={lake:'Lago',mountain:'Montanha',fog:'Neblina',house:'Casa',campfire:'Fogueira',lamp:'Poste de luz medieval','phase-easy':'Fase fácil',treasure:'Baú do tesouro','phase-special':'Fase especial','phase-sub-boss':'Fase sub-boss','phase-boss':'Fase boss','phase-medium':'Fase média','phase-hard':'Fase difícil',bridge:'Ponte',road:'Estrada'};
+const labels={lake:'Lago',mountain:'Montanha',fog:'Neblina',house:'Casa',campfire:'Fogueira',lamp:'Poste de luz medieval','phase-easy':'Fase fácil',treasure:'Baú do tesouro','phase-special':'Fase especial','phase-sub-boss':'Fase sub-boss','phase-boss':'Fase boss','phase-medium':'Fase média','phase-hard':'Fase difícil',bridge:'Ponte',road:'Estrada','locked-gate':'Portão trancado'};
 const state={width:18,height:14,objects:[],selected:null,tool:null,showGrid:true,nextId:1};
 const scene=new THREE.Scene();scene.background=new THREE.Color('#182638');scene.fog=new THREE.Fog('#182638',32,85);
 const camera=new THREE.PerspectiveCamera(48,1,.1,300);
@@ -88,12 +88,12 @@ function clearGroup(g){while(g.children.length){const c=g.children[g.children.le
 function boardMaterial(color){return material(color,1)}
 function parity(x,y){return(x+y)%2===1}
 function buildGround(){clearGroup(groundGroup);const a=$('floorA').value,b=$('floorB').value;for(let z=0;z<state.height;z++)for(let x=0;x<state.width;x++){const dark=parity(x,z),m=makeMesh(new THREE.BoxGeometry(.99,.22,.99),boardMaterial(dark?a:b),x-state.width/2+.5,-.13,z-state.height/2+.5,groundGroup);m.userData={tile:true,x,z};}const base=makeMesh(new THREE.BoxGeometry(state.width,.22,state.height),material('#252b35'),0,-.36,0,groundGroup);base.receiveShadow=true}
-function tone(o){return parity(o.x,o.y)?'#70452b':'#b98250'}
+function tone(o){return parity(o.x,o.y)?'#70452b':'#b98250'}\nfunction lakeTone(o){return parity(o.x,o.y)?'#12466f':'#328fc0'}
 function createObject(o){const g=new THREE.Group();g.position.set(o.x-state.width/2+.5+((o.width||1)-1)/2,0,o.y-state.height/2+.5+((o.height||1)-1)/2);g.userData.objectId=o.id;const one=material('#8c969f'),wood=material('#806044'),stone=material('#737d88'),gold=material('#d3a849'),fire=material('#e87531'),green=material('#536c58');
 const add=(geo,mat,x=0,y=0,z=0)=>{const m=makeMesh(geo,mat,x,y,z,g);m.userData.objectId=o.id;return m};
 switch(o.kind){
 case'road':add(new THREE.BoxGeometry(.98,.035,.98),material(tone(o)),0,.015,0);break;
-case'lake':add(new THREE.CylinderGeometry(.47,.47,.07,40),material('#397eaa',.25,{metalness:.08}),0,.03,0);add(new THREE.CylinderGeometry(.4,.4,.012,40),material('#70b6d4',.2,{transparent:true,opacity:.6}),0,.072,0);break;
+case'lake':add(new THREE.BoxGeometry(.98,.035,.98),material(lakeTone(o),.28,{metalness:.08}),0,.015,0);break;
 case'mountain':add(new THREE.ConeGeometry(.48,1.35,5),stone,0,.65,0);add(new THREE.ConeGeometry(.19,.35,5),material('#d8dde0'),0,1.18,0);break;
 case'fog':for(let i=0;i<4;i++){const m=add(new THREE.SphereGeometry(.27,16,12),material('#c5d1d7',.9,{transparent:true,opacity:.48,depthWrite:false}),-.27+i*.18,.42+(i%2)*.1,0);m.scale.set(1,.5,1)}break;
 case'house':add(new THREE.BoxGeometry(.66,.48,.62),wood,0,.25,0);add(new THREE.ConeGeometry(.52,.48,4),material('#68433b'),0,.73,0).rotation.y=Math.PI/4;add(new THREE.BoxGeometry(.16,.28,.025),material('#352b27'),0,.14,-.32);break;
