@@ -82,9 +82,9 @@ export function createChessTutorial(){
       stage="position";
       show([["Makemake","Pronto, agora vamos posicionar o nosso peão recém recrutado!"],["Joker Pawn","Hmmmm, como?"],["Makemake","Só selecionar a carta ali no inventário"],["Makemake","Posicione em algum lugar da sua metade do tabuleiro"]]);
     },
-    beforeBattle(){
-      if(stage!=="position")return;
-      show([["Joker Pawn","Começamos já?"],["Makemake","Sim, aperte para iniciar agora, "+playerName]],()=>{});
+    beforeBattle(onDone){
+      if(stage!=="position"){onDone?.();return;}
+      show([["Joker Pawn","Começamos já?"],["Makemake","Sim, aperte para iniciar agora, "+playerName]],onDone);
     },
     isActive(){return active}
   };
