@@ -303,3 +303,22 @@ h2 {
 #arsenal-cards{grid-template-columns:1fr}
 
 .board-piece{width:55px;height:90px;zoom:.55}
+
+.battle-board{position:relative;isolation:isolate;overflow:hidden;width:min(86vw,520px);aspect-ratio:1;border:4px solid #9a7d4a;background:#182231;box-shadow:0 14px 40px #000b;touch-action:none}
+.battle-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
+.battle-tile{position:relative;z-index:1;display:block;min-width:0;min-height:0;background:transparent!important;border:1px solid #ffffff12!important;opacity:.12}
+.battle-tile.player-zone{box-shadow:inset 0 0 0 2px #e7c66c!important;opacity:.25}
+.piece-model.locked{filter:brightness(0);opacity:1}
+.piece-model.locked:before,.piece-model.locked:after,.piece-model.locked i{background:#000!important;box-shadow:none!important}
+#arsenal-cards .piece-card{display:flex;align-items:center;gap:14px}
+#arsenal-cards .piece-view{width:118px;min-width:118px;height:120px}
+.dialogue-overlay{position:absolute;z-index:30;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:22px;background:linear-gradient(0deg,#0009,transparent 55%);pointer-events:none}
+.dialogue-box{pointer-events:auto;display:grid;grid-template-columns:124px 1fr;grid-template-rows:1fr auto;gap:12px 20px;width:min(820px,96%);padding:16px;border:3px solid #d9b86c;background:linear-gradient(145deg,#263448,#111923);box-shadow:0 0 0 4px #080b10,0 12px 35px #000;text-align:left}
+.dialogue-portrait{grid-row:1/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#dialogue-portrait-model{width:100px;height:112px;border:2px solid #c6a45f;background:radial-gradient(circle,#53647a,#111722);display:grid;place-items:center}
+.dialogue-portrait strong{font-size:8px;color:#f4d995;text-align:center}
+#dialogue-text{align-self:center;margin:0;color:#fff0d0;font-size:clamp(9px,1.5vw,12px);line-height:2.1}
+#dialogue-next{justify-self:end;padding:10px 16px;border:2px solid #d9b86c;background:#79572e;color:#fff2cf;font:inherit;font-size:8px;cursor:pointer}
+.world-tool.tutorial-focus,.battle-button.tutorial-focus{position:relative;z-index:32;outline:4px solid #ffe35c;box-shadow:0 0 0 8px #ffe35c55,0 0 28px 12px #ffdb38aa!important;animation:tutorial-pulse 1s ease-in-out infinite alternate}
+@keyframes tutorial-pulse{from{filter:brightness(1)}to{filter:brightness(1.5)}}
+@media(max-width:560px){.dialogue-box{grid-template-columns:86px 1fr;gap:8px;padding:10px}#dialogue-portrait-model{width:76px;height:90px}#dialogue-text{font-size:8px}.battle-board{width:min(92vw,440px)}}
