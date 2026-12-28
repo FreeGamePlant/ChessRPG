@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Chess RPG — Editor de Mapas</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10151f;--panel:#192231;--line:#344256;--gold:#d9b86c;--muted:#aab5c5}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f0e8;font:14px/1.5 system-ui,sans-serif}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:#141d2a}
+    h1{font-size:17px;margin:0;color:#f2d99b}header small{color:var(--muted)}
+    .app{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;height:calc(100vh - 62px);min-height:520px}
+    aside{padding:16px;overflow:auto;background:var(--panel)}aside:first-child{border-right:1px solid var(--line)}aside:last-child{border-left:1px solid var(--line)}
+    h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin:4px 0 12px}
+    label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+    input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:5px;background:#101824;color:#fff}
+    textarea{min-height:100px;resize:vertical}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    button{padding:9px 11px;border:1px solid #58677c;border-radius:5px;background:#263449;color:#fff;cursor:pointer}
+    button:hover{border-color:var(--gold);background:#33445d}.primary{background:#85632e;border-color:#d9b86c}.danger{border-color:#8b5050;background:#48282d}
+    .palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}.palette button{font-size:12px;text-align:left}
+    .hint{font-size:12px;color:var(--muted);margin:12px 0}.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:#141d2a;border-bottom:1px solid var(--line)}
+    .workspace{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at center,#263447 0,#151e2a 70%);cursor:grab}
+    .viewport.dragging{cursor:grabbing}canvas{display:block;width:100%;height:100%}.status{padding:7px 12px;background:#141d2a;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+    .object-list{display:flex;flex-direction:column;gap:5px;margin-top:8px}.object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid var(--line);border-radius:4px;font-size:12px}.object-row.active{border-color:var(--gold);background:#2b2b2b}
+    .object-row button{padding:3px 7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+    .empty{padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:12px}
+    @media(max-width:900px){.app{grid-template-columns:220px minmax(0,1fr);height:auto;min-height:calc(100vh - 62px)}aside:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.workspace{height:65vh;min-height:420px}}
+    @media(max-width:560px){header{align-items:flex-start;flex-direction:column}.app{display:flex;flex-direction:column}.app aside{order:2}.workspace{order:1;height:60vh;min-height:380px}aside:first-child,aside:last-child{border:0;border-top:1px solid var(--line)}}
+  </style>
+</head>
+<body>
+<header><div><h1>CHESS RPG · EDITOR DE MAPAS</h1><small>Ferramenta independente de autoria — exportação JSON</small></div><small>Consistência e Pertinência</small></header>
+<div class="app">
+  <aside>
+    <h2>Identificação</h2>
+    <label for="region">Região</label><input id="region" value="The Glommy Fog">
+    <div class="field-row"><div><label for="phase">Fase</label><input id="phase" type="number" min="1" value="1"></div><div><label for="act">Ato</label><input id="act" type="number" min="1" value="1"></div></div>
+    <label for="mapName">Nome do mapa</label><input id="mapName" placeholder="Defina o nome do mapa">
+    <label for="mapWidth">Dimensões da grade</label><div class="field-row"><input id="mapWidth" type="number" min="4" max="100" value="16" aria-label="Largura"><input id="mapHeight" type="number" min="4" max="100" value="12" aria-label="Altura"></div>
+    <p class="hint">A grade começa vazia de propósito. Você decide o formato e o conteúdo do mapa.</p>
+    <h2>Adicionar elemento</h2>
+    <div class="palette">
+      <button data-kind="terrain">▧ Terreno</button><button data-kind="decoration">✦ Decoração</button>
+      <button data-kind="obstacle">▰ Obstáculo</button><button data-kind="interactive">◇ Interativo</button>
+      <button data-kind="spawn">● Ponto inicial</button><button data-kind="marker">⚑ Marcador</button>
+    </div>
+    <p class="hint">Escolha um tipo e clique numa casa da grade para posicioná-lo. Arraste o fundo para mover a câmera; use a roda do mouse para zoom.</p>
+    <div class="actions"><button id="export" class="primary">Exportar JSON</button><button id="import">Importar JSON</button></div>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
+    <p class="hint" id="saveStatus" role="status">Nenhum arquivo exportado nesta sessão.</p>
+  </aside>
+  <section class="workspace">
+    <div class="toolbar"><button id="zoomOut">− Zoom</button><button id="zoomIn">+ Zoom</button><button id="center">Centralizar</button><button id="toggleGrid">Alternar grade</button><button id="deleteSelected" class="danger">Excluir selecionado</button></div>
+    <div class="viewport" id="viewport"><canvas id="mapCanvas" aria-label="Área de desenho do mapa"></canvas></div>
+    <div class="status" id="status">Selecione um elemento e clique no mapa, ou arraste para navegar.</div>
+  </section>
+  <aside>
+    <h2>Elemento selecionado</h2>
+    <div id="inspector"><div class="empty">Nenhum elemento selecionado.</div></div>
+    <h2 style="margin-top:22px">Elementos no mapa</h2>
+    <div id="objectList" class="object-list"><div class="empty">O mapa ainda está vazio.</div></div>
+    <p class="hint">As posições são coordenadas de células (x, y). A altura visual é um atributo separado.</p>
+  </aside>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('mapCanvas'), ctx = canvas.getContext('2d'), viewport = $('viewport');
+  const state = {width:16,height:12,objects:[],selected:null,tool:null,grid:true,scale:1,panX:0,panY:0,drag:null,nextId:1};
+  const colors = {terrain:'#627d69',decoration:'#b9a16b',obstacle:'#7f8998',interactive:'#d5b65e',spawn:'#72b9a1',marker:'#bd8cce'};
+  const labels = {terrain:'Terreno',decoration:'Decoração',obstacle:'Obstáculo',interactive:'Interativo',spawn:'Ponto inicial',marker:'Marcador'};
+  const tileW=64,tileH=32;
+  function project(x,y,z=0){return{x:(x-y)*tileW/2,y:(x+y)*tileH/2-z*18}}
+  function screen(p){return{x:viewport.clientWidth/2+state.panX+p.x*state.scale,y:viewport.clientHeight/2+state.panY+p.y*state.scale}}
+  function unproject(px,py){const x=(px-viewport.clientWidth/2-state.panX)/state.scale,y=(py-viewport.clientHeight/2-state.panY)/state.scale;return{x:Math.floor((x/(tileW/2)+y/(tileH/2))/2),y:Math.floor((y/(tileH/2)-x/(tileW/2))/2)}}
+  function resize(){const r=viewport.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+  function diamond(x,y,fill,stroke='#405064'){ctx.beginPath();ctx.moveTo(x,y-tileH/2);ctx.lineTo(x+tileW/2,y);ctx.lineTo(x,y+tileH/2);ctx.lineTo(x-tileW/2,y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke()}
+  function draw(){const w=viewport.clientWidth,h=viewport.clientHeight;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2+state.panX,h/2+state.panY);ctx.scale(state.scale,state.scale);
+    for(let y=0;y<state.height;y++)for(let x=0;x<state.width;x++){const p=project(x,y);if(state.grid)diamond(p.x,p.y,'rgba(120,145,166,.10)','rgba(170,190,210,.24)');}
+    for(const o of state.objects){const p=project(o.x,o.y,o.elevation||0);let fill=colors[o.kind]||'#9aa4b2';if(o.id===state.selected)fill='#f0ce77';diamond(p.x,p.y,fill,o.id===state.selected?'#fff2c4':'#202b3a');ctx.fillStyle='#10151f';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(o.name||labels[o.kind],p.x,p.y+4);if((o.elevation||0)>0){ctx.strokeStyle=fill;ctx.beginPath();ctx.moveTo(p.x-tileW/2,p.y);ctx.lineTo(p.x-tileW/2,p.y-o.elevation*18);ctx.lineTo(p.x,p.y-tileH/2-o.elevation*18);ctx.stroke();}}
+    ctx.restore()}
+  function renderList(){const list=$('objectList');list.innerHTML='';if(!state.objects.length){list.innerHTML='<div class="empty">O mapa ainda está vazio.</div>';return}state.objects.forEach(o=>{const row=document.createElement('div');row.className='object-row'+(o.id===state.selected?' active':'');const name=document.createElement('span');name.textContent=o.name+' · ('+o.x+', '+o.y+')';const btn=document.createElement('button');btn.textContent='Ver';btn.onclick=()=>select(o.id);row.append(name,btn);list.append(row)})}
+  function select(id){state.selected=id;const o=state.objects.find(v=>v.id===id);const box=$('inspector');box.innerHTML='';if(!o){box.innerHTML='<div class="empty">Nenhum elemento selecionado.</div>'}else{box.innerHTML='<label>Nome</label><input id="objName"><label>Tipo</label><select id="objKind">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select><div class="field-row"><div><label>X</label><input id="objX" type="number"></div><div><label>Y</label><input id="objY" type="number"></div></div><label>Elevação visual</label><input id="objElevation" type="number" min="0" max="20"><label>Notas / função</label><textarea id="objNotes"></textarea>';[['objName','name'],['objKind','kind'],['objX','x'],['objY','y'],['objElevation','elevation'],['objNotes','notes']].forEach(([id,key])=>{$(id).value=o[key]??(key==='elevation'?0:'');$(id).addEventListener('change',()=>{o[key]=['x','y','elevation'].includes(key)?Number($(id).value):$(id).value;draw();renderList()})})}draw();renderList();$('status').textContent=o?'Selecionado: '+o.name+' ('+o.x+', '+o.y+').':'Seleção removida.'}
+  function add(kind,x,y){const o={id:'element-'+state.nextId++,kind,name:labels[kind],x,y,elevation:0,notes:''};state.objects.push(o);select(o.id)}
+  function pointer(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  function hit(pt){let best=null;for(const o of state.objects){const p=screen(project(o.x,o.y,o.elevation||0));if(Math.abs(pt.x-p.x)<=tileW*state.scale/2&&Math.abs(pt.y-p.y)<=tileH*state.scale/2)best=o}return best}
+  canvas.addEventListener('pointerdown',e=>{const p=pointer(e);const found=hit(p);if(state.tool){const c=unproject(p.x,p.y);if(c.x>=0&&c.y>=0&&c.x<state.width&&c.y<state.height){add(state.tool,c.x,c.y);state.tool=null;$('status').textContent='Elemento adicionado.'}return}if(found){select(found.id);state.drag={type:'object',id:found.id,start:p,last:p}}else{state.drag={type:'pan',start:p,last:p};viewport.classList.add('dragging')}canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=pointer(e),dx=p.x-state.drag.last.x,dy=p.y-state.drag.last.y;if(state.drag.type==='pan'){state.panX+=dx;state.panY+=dy;draw()}else{const c=unproject(p.x,p.y);const o=state.objects.find(v=>v.id===state.drag.id);if(o&&c.x>=0&&c.y>=0&&c.x<state.width&&c.y<state.height){o.x=c.x;o.y=c.y;select(o.id)}}state.drag.last=p});
+  canvas.addEventListener('pointerup',()=>{state.drag=null;viewport.classList.remove('dragging')});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();state.scale=Math.max(.35,Math.min(2.5,state.scale*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
+  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{$('status').textContent='Ferramenta ativa: '+labels[b.dataset.kind]+'. Clique numa célula.';state.tool=b.dataset.kind});
+  $('mapWidth').onchange=$('mapHeight').onchange=()=>{state.width=Math.max(4,Math.min(100,Number($('mapWidth').value)||4));state.height=Math.max(4,Math.min(100,Number($('mapHeight').value)||4));$('mapWidth').value=state.width;$('mapHeight').value=state.height;draw()};
+  $('zoomIn').onclick=()=>{state.scale=Math.min(2.5,state.scale*1.15);draw()};$('zoomOut').onclick=()=>{state.scale=Math.max(.35,state.scale/1.15);draw()};$('center').onclick=()=>{state.panX=0;state.panY=0;state.scale=1;draw()};$('toggleGrid').onclick=()=>{state.grid=!state.grid;draw()};
+  $('deleteSelected').onclick=()=>{state.objects=state.objects.filter(o=>o.id!==state.selected);select(null)};
+  function serialize(){return{format:'chess-rpg-map',version:1,region:$('region').value,phase:Number($('phase').value)||1,act:Number($('act').value)||1,name:$('mapName').value,width:state.width,height:state.height,coordinateSystem:'isometric-grid-x-y',view:{projection:'isometric-2.5d',camera:'fixed-top-down-pannable'},objects:state.objects}}
+  $('export').onclick=()=>{const data=JSON.stringify(serialize(),null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chessrpg-the-glommy-fog-fase-'+$('phase').value+'-ato-'+$('act').value+'.json';a.click();URL.revokeObjectURL(url);$('saveStatus').textContent='JSON exportado: '+state.objects.length+' elemento(s).'};
+  $('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='chess-rpg-map'||!Array.isArray(d.objects))throw Error('Formato incompatível');$('region').value=d.region||'';$('phase').value=d.phase||1;$('act').value=d.act||1;$('mapName').value=d.name||'';state.width=d.width||16;state.height=d.height||12;$('mapWidth').value=state.width;$('mapHeight').value=state.height;state.objects=d.objects;state.nextId=state.objects.length+1;select(null);$('saveStatus').textContent='JSON importado com sucesso.'}catch(err){$('saveStatus').textContent='Não foi possível importar: '+err.message}e.target.value=''};
+  window.addEventListener('resize',resize);resize();
+})();
+</script>
+</body>
+</html>
