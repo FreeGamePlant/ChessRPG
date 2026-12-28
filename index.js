@@ -200,7 +200,7 @@ function createWorldMap() {
     if(hit)selectPhase(hit.object.userData.phaseObject);
   });
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  canvas.addEventListener("wheel",e=>{e.preventDefault();distance=Math.max(10,Math.min(36,distance*Math.exp(e.deltaY*.001));updateCamera()},{passive:false});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();distance=Math.max(10,Math.min(36,distance*Math.exp(e.deltaY*.001)));updateCamera()},{passive:false});
   close.addEventListener("click",()=>{dialog.hidden=true;selection.textContent="Selecione uma fase no mapa"});
   enter.addEventListener("click",()=>{const o=act1Map.objects.find(item=>item.id===enter.dataset.phaseId);if(o){description.textContent="A fase foi selecionada. O sistema de batalhas e rodadas será conectado nesta etapa.";enter.textContent="Fase selecionada";enter.disabled=true}});
   const onResize=()=>resize();
