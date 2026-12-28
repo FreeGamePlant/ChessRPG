@@ -301,3 +301,5 @@ h2 {
 .board-piece.jumping{animation:pawn-hop .55s ease-in-out}
 
 #arsenal-cards{grid-template-columns:1fr}
+
+.board-piece{width:55px;height:90px;zoom:.55}
