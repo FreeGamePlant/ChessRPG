@@ -256,6 +256,13 @@ function createWorldMap() {
     scenery.add(group);
   }
   act1Map.objects.forEach(buildObject);
+  const firstPhase=act1Map.objects.find(o=>o.id==="phase-easy-0");
+  const tutorialArrow=new THREE.Group();tutorialArrow.visible=false;
+  const arrowGold=new THREE.MeshStandardMaterial({color:0xffd52e,emissive:0xffb900,emissiveIntensity:1.5,metalness:.25,roughness:.3});
+  const arrowShaft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.62,8),arrowGold);arrowShaft.position.y=.48;tutorialArrow.add(arrowShaft);
+  const arrowHead=new THREE.Mesh(new THREE.ConeGeometry(.24,.48,8),arrowGold);arrowHead.position.y=1.02;tutorialArrow.add(arrowHead);
+  tutorialArrow.position.set(centerX(firstPhase.x),1.5,centerZ(firstPhase.y));scene.add(tutorialArrow);
+  window.chessTutorialArrow=(visible)=>{tutorialArrow.visible=Boolean(visible)};
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -274,7 +281,7 @@ function createWorldMap() {
   }
   const observer=new ResizeObserver(resize);observer.observe(viewport);resize();
   let frame=0;
-  function animate(){frame=requestAnimationFrame(animate);renderer.render(scene,camera)}
+  function animate(){frame=requestAnimationFrame(animate);if(tutorialArrow.visible)tutorialArrow.position.y=1.5+Math.sin(performance.now()*.004)*.18;renderer.render(scene,camera)}
   animate();
   loading.hidden=true;
 
