@@ -352,12 +352,14 @@ function renderInventory(){
   document.querySelectorAll("#inventory-cards [data-model-preview]").forEach(el=>el._cleanup?.());
   document.querySelector("#inventory-gcc").textContent="GCCs: "+gameState.gcc;
   document.querySelector("#inventory-cards").innerHTML=gameState.inventory.map(p=>`<article class="piece-card"><div class="piece-view"><div data-model-preview="${p.type}"></div></div><h3>${pieceName[p.type]} · Nível ${p.level}</h3><p>XP: ${p.xp} · Maestria disponível: ${p.masteryPoints}</p><p>Vidas: ${p.lives} · Velocidade: ${p.speedSeconds}s/casa · Reciprocidade: ${p.reciprocity}x</p><div class="card-actions"><button data-mastery="${p.id}">Maestrias</button></div></article>`).join("");
+  mountPiecePreviews(document.querySelector('#inventory-cards'));
 }
 function renderArsenal(){
   document.querySelectorAll("#arsenal-cards [data-model-preview]").forEach(el=>el._cleanup?.());
   document.querySelector("#arsenal-gcc").textContent="GCCs: "+gameState.gcc;
   const types=["pawn","knight","bishop","rook","queen"];
   document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div data-model-preview="${type}" data-locked="${i>0}"></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
+  mountPiecePreviews(document.querySelector('#arsenal-cards'));
 }
 document.querySelector("#inventory-open").addEventListener("click",()=>{closeGamePanels();renderInventory();inventoryPanel.hidden=false});
 document.querySelector("#arsenal-open").addEventListener("click",()=>{closeGamePanels();renderArsenal();arsenalPanel.hidden=false;tutorial.arsenalOpened()});
