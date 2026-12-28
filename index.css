@@ -251,3 +251,15 @@ h2 {
 @media(max-width:650px){.world-screen{width:100%;height:calc(100dvh - 30px);min-height:440px}.world-header{padding:10px 12px}.world-footer{justify-content:center;text-align:center}.world-footer span{width:100%}.phase-dialog{bottom:58px}}
 
 .menu-frame:has(.world-screen:not([hidden])){width:min(96vw,1296px);padding:7px}
+
+
+/* Full-screen exploration map */
+#app:has(.world-screen:not([hidden])){display:block;padding:0;min-height:100dvh}
+#app:has(.world-screen:not([hidden])) .background-shade,
+#app:has(.world-screen:not([hidden])) .screen-footer{display:none}
+.menu-frame:has(.world-screen:not([hidden])){position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;padding:0;border:0;box-shadow:none;background:#0c111b}
+.world-screen{width:100%;height:100%;min-height:0;border:0;box-shadow:none}
+.world-header{padding:clamp(12px,2vh,24px) clamp(18px,3vw,48px)}
+.world-viewport{background:radial-gradient(ellipse at 50% 45%,#263247 0%,#151e2b 72%)}
+.world-footer{padding:12px clamp(18px,3vw,48px)}
+@media(max-width:650px){.menu-frame:has(.world-screen:not([hidden])){width:100vw;height:100dvh}.world-screen{width:100%;height:100%;min-height:0}}
