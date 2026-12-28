@@ -297,3 +297,5 @@ h2 {
 .piece-model--bishop:after{clip-path:polygon(20% 100%,15% 72%,30% 45%,25% 20%,50% 0,75% 20%,70% 45%,85% 72%,80% 100%)}
 .piece-model--queen:after{clip-path:polygon(12% 100%,8% 52%,22% 65%,28% 15%,48% 58%,68% 15%,78% 65%,92% 52%,88% 100%)}
 .piece-model--king:after{clip-path:polygon(15% 100%,15% 40%,35% 40%,35% 15%,45% 15%,45% 0,55% 0,55% 15%,65% 15%,65% 40%,85% 40%,85% 100%)}
+
+.board-piece.jumping{animation:pawn-hop .55s ease-in-out}
