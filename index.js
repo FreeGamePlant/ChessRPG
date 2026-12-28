@@ -149,10 +149,12 @@ function createWorldMap() {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (let i = 0; i < 520; i++) {
-    const x = (random() - .5) * 88;
-    const y = 9 + random() * 39;
-    const z = (random() - .5) * 88;
+  for (let i = 0; i < 900; i++) {
+    const x = (random() - .5) * 100;
+    const z = (random() - .5) * 100;
+    const central = Math.hypot(x, z) < 20;
+    const horizonBand = Math.abs(z) > 34;
+    const y = central ? 22 + random() * 28 : horizonBand ? 8 + random() * 12 : 13 + random() * 34;
     const size = .035 + random() * .075;
     const star = new THREE.Mesh(
       new THREE.BoxGeometry(size, size, size),
@@ -272,7 +274,8 @@ function createWorldMap() {
   loading.hidden=true;
 
   function selectPhase(o) {
-    const isPlayable = o.id === "phase-easy-0";\n    enter.disabled=!isPlayable; enter.textContent=isPlayable?"Jogar":"Bloqueada";
+    const isPlayable = o.id === "phase-easy-0";
+    enter.disabled=!isPlayable; enter.textContent=isPlayable?"Jogar":"Bloqueada";
     title.textContent=o.name;
     const kind=o.kind==="phase-easy"?"Fase fácil":o.kind==="phase-medium"?"Fase média":o.kind==="phase-hard"?"Fase difícil":"Fase especial";
     description.textContent=kind+" · The Glommy Fog · Ato 1"+(isPlayable?" · Disponível":" · Esta fase ainda não foi desbloqueada");
@@ -347,13 +350,17 @@ document.querySelectorAll("[data-close-panel]").forEach(b=>b.addEventListener("c
 document.querySelector("#inventory-cards").addEventListener("click",e=>{
   const button=e.target.closest("[data-mastery]");if(!button)return;
   const p=gameState.inventory.find(x=>x.id===button.dataset.mastery);if(!p)return;
-  const choice=prompt("Maestria de "+pieceName[p.type]+"\nPontos disponíveis: "+p.masteryPoints+"\nDigite: vidas, velocidade ou reciprocidade");
-  if(!choice||p.masteryPoints<1)return;
-  if(choice==="vidas")p.lives++;
-  else if(choice==="velocidade")p.speedSeconds=Math.max(1,p.speedSeconds-1);
-  else if(choice==="reciprocidade")p.reciprocity++;
-  else return;
-  p.masteryPoints--;renderInventory();
+  const modal=document.createElement("div");modal.className="mastery-modal";
+  modal.innerHTML=`<div class="mastery-card"><button class="panel-close" data-mastery-close>×</button><div class="piece-view"><div class="piece-model"><i></i></div></div><h3>Maestrias do Peão</h3><p>Pontos disponíveis: ${p.masteryPoints}</p><div class="mastery-options"><button data-upgrade="vidas">+1 vida</button><button data-upgrade="velocidade">Mais velocidade (-1s/casa)</button><button data-upgrade="reciprocidade">+1x reciprocidade</button></div></div>`;
+  inventoryPanel.appendChild(modal);
+  modal.addEventListener("click",ev=>{
+    if(ev.target.closest("[data-mastery-close]")){modal.remove();return}
+    const up=ev.target.closest("[data-upgrade]");if(!up||p.masteryPoints<1)return;
+    if(up.dataset.upgrade==="vidas")p.lives++;
+    if(up.dataset.upgrade==="velocidade")p.speedSeconds=Math.max(1,p.speedSeconds-1);
+    if(up.dataset.upgrade==="reciprocidade")p.reciprocity++;
+    p.masteryPoints--;modal.remove();renderInventory();
+  });
 });
 document.querySelector("#arsenal-cards").addEventListener("click",e=>{
   const b=e.target.closest("[data-recruit]");if(!b||b.disabled||b.dataset.recruit!=="pawn")return;
