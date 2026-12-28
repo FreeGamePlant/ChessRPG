@@ -234,3 +234,18 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+
+/* World map — The Glommy Fog / Act 1 */
+.world-screen{position:relative;width:min(96vw,1280px);height:min(88vh,850px);min-height:520px;display:flex;flex-direction:column;overflow:hidden;border:3px solid #090c13;background:#111a27;box-shadow:0 0 0 4px var(--gold),0 0 0 8px #090c13,12px 14px 0 rgba(0,0,0,.48)}
+.world-header{z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 22px;background:linear-gradient(90deg,rgba(12,18,29,.98),rgba(24,35,51,.94));border-bottom:2px solid #8d7549}
+.world-header .eyebrow{margin:0 0 5px;font-size:8px}.world-header h2{margin:0;color:#fff0c9;font-size:clamp(15px,2.4vw,25px);line-height:1.5;text-shadow:3px 3px #49391f}.world-act{margin:3px 0 0;color:#c0c1c8;font-size:8px;line-height:1.7}
+.world-back{padding:10px 14px;border:2px solid #8c754b;background:#292f3c;color:#f4f1e9;font:inherit;font-size:9px;cursor:pointer}
+.world-viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:#182638}#world-scene{position:absolute;inset:0}#world-scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.world-loading{position:absolute;inset:0;display:grid;place-items:center;background:#182638;color:#f4d995;font-size:10px}
+.world-footer{z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 18px;background:#111925;border-top:1px solid #435064;color:#c5c8d0;font-size:7px;line-height:1.8}
+.phase-dialog{position:absolute;z-index:4;left:50%;bottom:70px;transform:translateX(-50%);width:min(90%,390px);padding:25px 22px 20px;border:3px solid var(--gold);background:rgba(17,25,37,.97);box-shadow:0 8px 35px #0009;text-align:center}
+.phase-dialog .eyebrow{margin:0 0 10px}.phase-dialog h3{margin:0;color:#fff0c9;font-size:15px;line-height:1.7}.phase-dialog p:not(.eyebrow){color:#c0c1c8;font-size:9px;line-height:2;margin:10px 0 17px}
+.phase-dialog .menu-button{width:100%;font-size:9px}.phase-dialog .menu-button:disabled{opacity:.65;cursor:default}
+.phase-close{position:absolute;top:5px;right:8px;border:0;background:transparent;color:#c0c1c8;font:24px/1 system-ui;cursor:pointer}
+@media(max-width:650px){.world-screen{width:100%;height:calc(100dvh - 30px);min-height:440px}.world-header{padding:10px 12px}.world-footer{justify-content:center;text-align:center}.world-footer span{width:100%}.phase-dialog{bottom:58px}}
