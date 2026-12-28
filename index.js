@@ -43,7 +43,7 @@ function createWorldMap() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#000000");
-  scene.fog = new THREE.Fog("#000000", 48, 105);
+  scene.fog = new THREE.FogExp2("#000000", 0.0025);
   const camera = new THREE.PerspectiveCamera(43, 1, .1, 120);
   camera.position.set(0, 18, 20);
   camera.lookAt(0, 0, 0);
@@ -94,40 +94,62 @@ function createWorldMap() {
     color: "#102c3a", roughness: .24, metalness: .38,
     clearcoat: .72, clearcoatRoughness: .2
   });
-  const endlessLake = new THREE.Mesh(new THREE.PlaneGeometry(240,240), waterMaterial);
+  const endlessLake = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200), waterMaterial);
   endlessLake.rotation.x = -Math.PI / 2;
   endlessLake.position.y = -.505;
   endlessLake.receiveShadow = true;
   scene.add(endlessLake);
 
-  // Soft fog banks form an irregular border around the board.
-  const fogMaterial = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { fogColor: { value: new THREE.Color("#a9b8c2") }, fogOpacity: { value: .2 } },
-    vertexShader: `varying vec2 vUv;
-      void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: `varying vec2 vUv; uniform vec3 fogColor; uniform float fogOpacity;
-      void main(){
-        vec2 p=(vUv-0.5)*2.0;
-        float d=length(vec2(p.x,p.y*1.35));
-        float alpha=(1.0-smoothstep(.12,1.0,d))*fogOpacity;
-        gl_FragColor=vec4(fogColor,alpha);
-      }`
-  });
+  // Tall perimeter fog wall: roughly five tiles beyond the map, over the endless lake.
   const fogBanks = new THREE.Group();
-  const fogSpots = [
-    [-7.5,-8.1,10,4.8],[-1.5,-8.8,9,4.2],[5.8,-8.2,10,4.5],
-    [-8.2,7.8,10,4.5],[0,8.4,12,4.8],[8.2,7.8,10,4.5],
-    [-10.2,-1.5,5.5,9],[-10.4,4.2,5.5,8],[10.2,-4.5,5.5,8],[10.4,3.5,5.5,8]
-  ];
-  for (const [x,z,w,d] of fogSpots) {
-    const bank = new THREE.Mesh(new THREE.PlaneGeometry(w,d),fogMaterial);
-    bank.rotation.x = -Math.PI/2;
-    bank.position.set(x,-.475,z);
-    bank.renderOrder = 2;
-    fogBanks.add(bank);
+  const fogCloudMaterial = new THREE.MeshStandardMaterial({
+    color: "#aebbc5", roughness: 1, transparent: true, opacity: .16,
+    depthWrite: false, emissive: "#52616d", emissiveIntensity: .12
+  });
+  const fogBaseMaterial = new THREE.MeshBasicMaterial({
+    color: "#899aa7", transparent: true, opacity: .075, depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const halfW = act1Map.width / 2 + 5;
+  const halfH = act1Map.height / 2 + 5;
+  function fogWall(x, z, width, rotation = 0) {
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, 9), fogBaseMaterial);
+    wall.position.set(x, 4.05, z);
+    wall.rotation.y = rotation;
+    fogBanks.add(wall);
+    // Overlapping low-poly cloud volumes give the wall height and an irregular silhouette.
+    const count = Math.ceil(width / 2.4);
+    for (let i = 0; i <= count; i++) {
+      const along = -width / 2 + width * i / count;
+      for (let layer = 0; layer < 3; layer++) {
+        const cloud = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fogCloudMaterial);
+        const spread = (layer - 1) * 1.15;
+        if (rotation === 0) cloud.position.set(x + along, 1.4 + (i % 3) * 1.35 + layer * .55, z + spread);
+        else cloud.position.set(x + spread, 1.4 + (i % 3) * 1.35 + layer * .55, z + along);
+        cloud.scale.set(1.7 + (i % 2) * .5, 2.0 + ((i + layer) % 3) * .65, 1.7);
+        fogBanks.add(cloud);
+      }
+    }
   }
+  fogWall(0, -halfH, halfW * 2, 0);
+  fogWall(0, halfH, halfW * 2, 0);
+  fogWall(-halfW, 0, halfH * 2, Math.PI / 2);
+  fogWall(halfW, 0, halfH * 2, Math.PI / 2);
   scene.add(fogBanks);
+
+  // Starry sky above the black horizon, kept separate from the map and lake.
+  const starPositions = [];
+  for (let i = 0; i < 520; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 42 + Math.random() * 95;
+    starPositions.push(Math.cos(angle) * radius, 24 + Math.random() * 62, Math.sin(angle) * radius);
+  }
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+    color: "#dce8ff", size: .42, sizeAttenuation: true, transparent: true, opacity: .88
+  }));
+  scene.add(stars);
 
   function buildObject(o) {
     const group = new THREE.Group();
@@ -228,8 +250,9 @@ function createWorldMap() {
     if(!drag)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;
-    if(drag.button===2||e.shiftKey){target.x-=dx*distance*.0015;target.z+=dy*distance*.0015}
-    else {yaw-=dx*.006;pitch-=dy*.006}
+    // The camera orbits the map's fixed center; panning is intentionally disabled.
+    yaw-=dx*.006;
+    pitch-=dy*.006;
     drag.x=e.clientX;drag.y=e.clientY;updateCamera();
   });
   canvas.addEventListener("pointerup",e=>{
@@ -240,7 +263,7 @@ function createWorldMap() {
     if(hit)selectPhase(hit.object.userData.phaseObject);
   });
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  canvas.addEventListener("wheel",e=>{e.preventDefault();distance=Math.max(10,Math.min(36,distance*Math.exp(e.deltaY*.001)));updateCamera()},{passive:false});
+  canvas.addEventListener("wheel",e=>{e.preventDefault()},{passive:false});
   close.addEventListener("click",()=>{dialog.hidden=true;selection.textContent="Selecione uma fase no mapa"});
   enter.addEventListener("click",()=>{const o=act1Map.objects.find(item=>item.id===enter.dataset.phaseId);if(o){description.textContent="A fase foi selecionada. O sistema de batalhas e rodadas será conectado nesta etapa.";enter.textContent="Fase selecionada";enter.disabled=true}});
   const onResize=()=>resize();
