@@ -384,7 +384,7 @@ function startPhaseOne(){
 }
 battleContent.addEventListener("click",e=>{
   const color=e.target.closest("[data-color]");if(color){gameState.color=color.dataset.color;renderDeployment();tutorial.sideChosen();return}
-  const start=e.target.closest("#begin-battle");if(start){tutorial.beforeBattle();setTimeout(()=>{if(!tutorial.isActive())beginBattle()},2500);return}
+  const start=e.target.closest("#begin-battle");if(start){tutorial.beforeBattle(beginBattle);return}
   const tile=e.target.closest("[data-tile]");if(tile)handleBattleTile(Number(tile.dataset.x),Number(tile.dataset.y));
 });
 document.querySelector("#battle-back").addEventListener("click",()=>{battleScreen.hidden=true;gameState.busy=false});
