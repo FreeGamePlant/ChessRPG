@@ -342,7 +342,7 @@ function renderInventory(){
 function renderArsenal(){
   document.querySelector("#arsenal-gcc").textContent="GCCs: "+gameState.gcc;
   const types=["pawn","rook","knight","bishop","queen","king"];
-  document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div class="piece-model ${i?"locked":""}"><i></i></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
+  document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div class="piece-model ${i?"locked":""} piece-model--${type}"><i></i></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
 }
 document.querySelector("#inventory-open").addEventListener("click",()=>{closeGamePanels();renderInventory();inventoryPanel.hidden=false});
 document.querySelector("#arsenal-open").addEventListener("click",()=>{closeGamePanels();renderArsenal();arsenalPanel.hidden=false});
@@ -402,7 +402,7 @@ function renderDeploymentBoard(){
     if(playerRows().includes(y))cell.classList.add("player-zone");
     cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;
     const piece=gameState.board[y][x];
-    if(piece)cell.innerHTML='<span class="battle-piece '+(piece.side==="enemy"?(gameState.color==="white"?"black":"white"):gameState.color)+'">'+symbolFor[piece.type]+'</span>';
+    if(piece)cell.innerHTML='<div class="piece-model board-piece '+(piece.side==="enemy"?(gameState.color==="white"?"black":"white"):gameState.color)+'"><i></i></div>';
     host.appendChild(cell);
   }
   document.querySelector("#deployment-count").textContent="Peças posicionadas: "+gameState.deployed.length;
@@ -429,7 +429,7 @@ function renderLiveBoard(message){
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
     const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;
     const p=gameState.board[y][x];
-    if(p)cell.innerHTML='<span class="battle-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+(gameState.jumpingId===p.id?" jumping":"")+'">'+symbolFor[p.type]+'</span>';
+    if(p)cell.innerHTML='<div class="piece-model board-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+(gameState.jumpingId===p.id?" jumping":"")+'"><i></i></div>';
     host.appendChild(cell);
   }
 }
