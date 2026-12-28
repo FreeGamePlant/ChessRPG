@@ -9,8 +9,8 @@ export function createChessTutorial(){
   const next=document.querySelector("#dialogue-next");
   const portrait=document.querySelector("#dialogue-portrait-model");
   let queue=[],index=0,after=null,active=false,stage="idle",playerName="Jogador";
-  function clearFocus(){document.querySelectorAll(".tutorial-focus").forEach(e=>e.classList.remove("tutorial-focus"))}
-  function focus(selector){clearFocus();const el=document.querySelector(selector);if(el)el.classList.add("tutorial-focus")}
+  function clearFocus(){document.querySelectorAll(".tutorial-focus").forEach(e=>e.classList.remove("tutorial-focus"));window.chessTutorialArrow?.(false)}
+  function focus(selector){clearFocus();const el=document.querySelector(selector);if(el)el.classList.add("tutorial-focus");if(selector==="#phase-dialog")window.chessTutorialArrow?.(true)}
   function portraitFor(name){
     if(portrait._cleanup)portrait._cleanup();portrait.innerHTML="";
     const scene=new THREE.Scene();scene.background=new THREE.Color("#273548");
