@@ -364,10 +364,12 @@ function mountPiecePreviews(root){
 }
 function mountPiecePreviews(root){root.querySelectorAll('[data-model-preview]').forEach(host=>{const type=host.dataset.modelPreview,locked=host.dataset.locked==='true';const scene=new THREE.Scene();scene.background=new THREE.Color('#1a2432');const camera=new THREE.PerspectiveCamera(36,1,.1,30);camera.position.set(3.2,2.7,4.6);camera.lookAt(0,.9,0);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(112,112);host.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x4c5360,2));const light=new THREE.DirectionalLight(0xffe0ae,2.6);light.position.set(-3,5,4);scene.add(light);const model=createStandardChessPieceModel(THREE,type==='knight'?'horse':type,{primaryColor:locked?0x000000:0xe8e1d1,accentColor:locked?0x000000:0xc8bfae});if(locked)model.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0x000000,roughness:1})});model.scale.setScalar(.68);scene.add(model);let frame=0;const draw=()=>{frame=requestAnimationFrame(draw);model.rotation.y+=.006;renderer.render(scene,camera)};draw();host._cleanup=()=>{cancelAnimationFrame(frame);renderer.dispose();renderer.domElement.remove()}})}
 function renderInventory(){
+  document.querySelectorAll("#inventory-cards [data-model-preview]").forEach(el=>el._cleanup?.());
   document.querySelector("#inventory-gcc").textContent="GCCs: "+gameState.gcc;
   document.querySelector("#inventory-cards").innerHTML=gameState.inventory.map(p=>`<article class="piece-card"><div class="piece-view"><div data-model-preview="${p.type}"></div></div><h3>${pieceName[p.type]} · Nível ${p.level}</h3><p>XP: ${p.xp} · Maestria disponível: ${p.masteryPoints}</p><p>Vidas: ${p.lives} · Velocidade: ${p.speedSeconds}s/casa · Reciprocidade: ${p.reciprocity}x</p><div class="card-actions"><button data-mastery="${p.id}">Maestrias</button></div></article>`).join("");
 }
 function renderArsenal(){
+  document.querySelectorAll("#arsenal-cards [data-model-preview]").forEach(el=>el._cleanup?.());
   document.querySelector("#arsenal-gcc").textContent="GCCs: "+gameState.gcc;
   const types=["pawn","knight","bishop","rook","queen"];
   document.querySelector("#arsenal-cards").innerHTML=types.map((type,i)=>`<article class="piece-card"><div class="piece-view"><div data-model-preview="${type}" data-locked="${i>0}"></div></div><h3>${i?"???":"Peão"}</h3><p>${i?"Informações bloqueadas":"Movimentação: 1 casa para frente (2 no primeiro movimento)."}</p><p>${i?"Descrição oculta":"Ataque: 1 casa na diagonal para frente."}</p><p>${i?"Vidas: ??? · Velocidade: ???":"Vidas iniciais: 3 · Velocidade: 10s por casa"}</p><button class="battle-button" data-recruit="${type}" ${i||gameState.gcc<phase1Config.recruit.pawnCost?"disabled":""}>${i?"Bloqueado":"Recrutar · 10 GCCs"}</button></article>`).join("");
@@ -425,6 +427,7 @@ function renderDeploymentPieces(){
   host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
 }
 function renderBattle3D(host){
+  host._battle3dCleanup?.();
   const scene=new THREE.Scene();scene.background=new THREE.Color("#101722");
   const camera=new THREE.PerspectiveCamera(42,1,.1,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
