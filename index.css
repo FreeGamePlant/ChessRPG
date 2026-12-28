@@ -299,3 +299,5 @@ h2 {
 .piece-model--king:after{clip-path:polygon(15% 100%,15% 40%,35% 40%,35% 15%,45% 15%,45% 0,55% 0,55% 15%,65% 15%,65% 40%,85% 40%,85% 100%)}
 
 .board-piece.jumping{animation:pawn-hop .55s ease-in-out}
+
+#arsenal-cards{grid-template-columns:1fr}
