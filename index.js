@@ -88,7 +88,9 @@ function createWorldMap() {
   }
   addMesh(ground, new THREE.BoxGeometry(act1Map.width,.22,act1Map.height), material("#252b35"),0,-.36,0);
 
-  // O exterior do tabuleiro permanece completamente preto; somente o mapa do Ato 1 é renderizado.\n\n  function buildObject(o) {
+  // O exterior do tabuleiro permanece completamente preto; somente o mapa do Ato 1 é renderizado.
+
+  function buildObject(o) {
     const group = new THREE.Group();
     group.position.set(centerX(o.x),0,centerZ(o.y));
     group.userData.mapObject = o;
