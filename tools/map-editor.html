@@ -1,103 +1,127 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111827">
-  <title>Chess RPG — Editor de Mapas</title>
-  <style>
-    :root{color-scheme:dark;--bg:#10151f;--panel:#192231;--line:#344256;--gold:#d9b86c;--muted:#aab5c5}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f0e8;font:14px/1.5 system-ui,sans-serif}
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:#141d2a}
-    h1{font-size:17px;margin:0;color:#f2d99b}header small{color:var(--muted)}
-    .app{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;height:calc(100vh - 62px);min-height:520px}
-    aside{padding:16px;overflow:auto;background:var(--panel)}aside:first-child{border-right:1px solid var(--line)}aside:last-child{border-left:1px solid var(--line)}
-    h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin:4px 0 12px}
-    label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
-    input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:5px;background:#101824;color:#fff}
-    textarea{min-height:100px;resize:vertical}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    button{padding:9px 11px;border:1px solid #58677c;border-radius:5px;background:#263449;color:#fff;cursor:pointer}
-    button:hover{border-color:var(--gold);background:#33445d}.primary{background:#85632e;border-color:#d9b86c}.danger{border-color:#8b5050;background:#48282d}
-    .palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}.palette button{font-size:12px;text-align:left}
-    .hint{font-size:12px;color:var(--muted);margin:12px 0}.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:#141d2a;border-bottom:1px solid var(--line)}
-    .workspace{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at center,#263447 0,#151e2a 70%);cursor:grab}
-    .viewport.dragging{cursor:grabbing}canvas{display:block;width:100%;height:100%}.status{padding:7px 12px;background:#141d2a;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
-    .object-list{display:flex;flex-direction:column;gap:5px;margin-top:8px}.object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid var(--line);border-radius:4px;font-size:12px}.object-row.active{border-color:var(--gold);background:#2b2b2b}
-    .object-row button{padding:3px 7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
-    .empty{padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:12px}
-    @media(max-width:900px){.app{grid-template-columns:220px minmax(0,1fr);height:auto;min-height:calc(100vh - 62px)}aside:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.workspace{height:65vh;min-height:420px}}
-    @media(max-width:560px){header{align-items:flex-start;flex-direction:column}.app{display:flex;flex-direction:column}.app aside{order:2}.workspace{order:1;height:60vh;min-height:380px}aside:first-child,aside:last-child{border:0;border-top:1px solid var(--line)}}
-  </style>
-</head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827">
+<title>Chess RPG — Editor de Mapas</title>
+<style>
+:root{color-scheme:dark;--bg:#10151f;--panel:#192231;--line:#344256;--gold:#d9b86c;--muted:#aab5c5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f0e8;font:14px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 20px;border-bottom:1px solid var(--line);background:#141d2a}h1{font-size:17px;margin:0;color:#f2d99b}header small{color:var(--muted)}
+.app{display:grid;grid-template-columns:285px minmax(0,1fr) 300px;height:calc(100vh - 58px);min-height:540px}aside{padding:14px;overflow:auto;background:var(--panel)}aside:first-child{border-right:1px solid var(--line)}aside:last-child{border-left:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin:5px 0 10px}label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:7px;border:1px solid var(--line);border-radius:4px;background:#101824;color:#fff}input[type=color]{height:36px;padding:3px}input[type=range]{padding:0}textarea{min-height:70px;resize:vertical}.pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{padding:8px 9px;border:1px solid #58677c;border-radius:4px;background:#263449;color:#fff;cursor:pointer}button:hover{border-color:var(--gold);background:#33445d}.primary{background:#85632e;border-color:var(--gold)}.danger{border-color:#8b5050;background:#48282d}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:6px}.palette button{font-size:11px;text-align:left;min-height:37px}.palette button.active{border-color:#f3d58d;background:#5a4828}
+.hint{font-size:11px;color:var(--muted);margin:9px 0}.toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;background:#141d2a;border-bottom:1px solid var(--line)}
+.workspace{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport{position:relative;flex:1;overflow:hidden;background:#182333;cursor:crosshair}.viewport.panning{cursor:grabbing}canvas{display:block;width:100%;height:100%}.status{padding:7px 10px;background:#141d2a;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
+.object-list{display:flex;flex-direction:column;gap:5px;margin-top:7px}.object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;border:1px solid var(--line);border-radius:4px;font-size:11px}.object-row.active{border-color:var(--gold);background:#2b303a}.object-row button{padding:2px 7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.empty{padding:10px;border:1px dashed var(--line);color:var(--muted);font-size:11px}.section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.inline{display:flex;align-items:center;gap:8px}.inline input{flex:1}
+@media(max-width:1050px){.app{grid-template-columns:235px minmax(0,1fr);height:auto;min-height:calc(100vh - 58px)}aside:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.workspace{height:65vh;min-height:430px}}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.app{display:flex;flex-direction:column}.workspace{order:0;height:58vh;min-height:370px}aside{order:1;border:0!important;border-top:1px solid var(--line)}}
+</style></head>
 <body>
-<header><div><h1>CHESS RPG · EDITOR DE MAPAS</h1><small>Ferramenta independente de autoria — exportação JSON</small></div><small>Consistência e Pertinência</small></header>
+<header><div><h1>CHESS RPG · EDITOR DE MAPAS</h1><small>Visão superior · grade de xadrez · exportação JSON</small></div><small>CONSISTÊNCIA E PERTINÊNCIA</small></header>
 <div class="app">
-  <aside>
-    <h2>Identificação</h2>
-    <label for="region">Região</label><input id="region" value="The Glommy Fog">
-    <div class="field-row"><div><label for="phase">Fase</label><input id="phase" type="number" min="1" value="1"></div><div><label for="act">Ato</label><input id="act" type="number" min="1" value="1"></div></div>
-    <label for="mapName">Nome do mapa</label><input id="mapName" placeholder="Defina o nome do mapa">
-    <label for="mapWidth">Dimensões da grade</label><div class="field-row"><input id="mapWidth" type="number" min="4" max="100" value="16" aria-label="Largura"><input id="mapHeight" type="number" min="4" max="100" value="12" aria-label="Altura"></div>
-    <p class="hint">A grade começa vazia de propósito. Você decide o formato e o conteúdo do mapa.</p>
-    <h2>Adicionar elemento</h2>
-    <div class="palette">
-      <button data-kind="terrain">▧ Terreno</button><button data-kind="decoration">✦ Decoração</button>
-      <button data-kind="obstacle">▰ Obstáculo</button><button data-kind="interactive">◇ Interativo</button>
-      <button data-kind="spawn">● Ponto inicial</button><button data-kind="marker">⚑ Marcador</button>
-    </div>
-    <p class="hint">Escolha um tipo e clique numa casa da grade para posicioná-lo. Arraste o fundo para mover a câmera; use a roda do mouse para zoom.</p>
-    <div class="actions"><button id="export" class="primary">Exportar JSON</button><button id="import">Importar JSON</button></div>
-    <input id="fileInput" type="file" accept=".json,application/json" hidden>
-    <p class="hint" id="saveStatus" role="status">Nenhum arquivo exportado nesta sessão.</p>
-  </aside>
-  <section class="workspace">
-    <div class="toolbar"><button id="zoomOut">− Zoom</button><button id="zoomIn">+ Zoom</button><button id="center">Centralizar</button><button id="toggleGrid">Alternar grade</button><button id="deleteSelected" class="danger">Excluir selecionado</button></div>
-    <div class="viewport" id="viewport"><canvas id="mapCanvas" aria-label="Área de desenho do mapa"></canvas></div>
-    <div class="status" id="status">Selecione um elemento e clique no mapa, ou arraste para navegar.</div>
-  </section>
-  <aside>
-    <h2>Elemento selecionado</h2>
-    <div id="inspector"><div class="empty">Nenhum elemento selecionado.</div></div>
-    <h2 style="margin-top:22px">Elementos no mapa</h2>
-    <div id="objectList" class="object-list"><div class="empty">O mapa ainda está vazio.</div></div>
-    <p class="hint">As posições são coordenadas de células (x, y). A altura visual é um atributo separado.</p>
-  </aside>
+<aside>
+<h2>Região e fase</h2>
+<label for="region">Região</label><input id="region" value="The Glommy Fog">
+<div class="pair"><div><label for="phase">Fase</label><input id="phase" type="number" min="1" value="1"></div><div><label for="act">Ato</label><input id="act" type="number" min="1" value="1"></div></div>
+<label for="mapName">Nome do mapa</label><input id="mapName" placeholder="Nome da área">
+<div class="pair"><div><label for="mapWidth">Largura (casas)</label><input id="mapWidth" type="number" min="4" max="100" value="18"></div><div><label for="mapHeight">Altura (casas)</label><input id="mapHeight" type="number" min="4" max="100" value="14"></div></div>
+<p class="hint">O chão inteiro já é preenchido automaticamente com casas alternadas. As cores iniciais são preto e branco.</p>
+<h2 class="section">Elementos do mapa</h2>
+<div class="palette" id="palette">
+<button data-kind="lake">◉ Lago</button><button data-kind="mountain">▲ Montanha</button>
+<button data-kind="fog">☁ Neblina</button><button data-kind="house">⌂ Casa</button>
+<button data-kind="campfire">♨ Fogueira</button><button data-kind="lamp">♜ Poste medieval</button>
+<button data-kind="phase-easy">① Fase fácil</button><button data-kind="treasure">▣ Baú do tesouro</button>
+<button data-kind="phase-special">✧ Fase especial</button><button data-kind="phase-sub-boss">♞ Fase sub-boss</button>
+<button data-kind="phase-boss">♛ Fase boss</button><button data-kind="phase-medium">② Fase média</button>
+<button data-kind="phase-hard">③ Fase difícil</button><button data-kind="bridge">▤ Ponte</button>
+<button data-kind="raw-square">⌫ Casa bruta (apagar)</button>
 </div>
+<p class="hint">Selecione uma ferramenta e clique no tabuleiro. A ferramenta Casa bruta apaga elementos dos tipos 1 a 14 na casa clicada; ela não remove o chão quadriculado.</p>
+<div class="actions"><button id="export" class="primary">Exportar JSON</button><button id="import">Importar JSON</button></div><input id="fileInput" type="file" accept=".json,application/json" hidden>
+<p class="hint" id="saveStatus" role="status">Nenhum JSON exportado nesta sessão.</p>
+</aside>
+<section class="workspace">
+<div class="toolbar"><button id="zoomOut">− Zoom</button><button id="zoomIn">+ Zoom</button><button id="center">Centralizar</button><button id="toggleGrid">Grade: ligada</button><button id="deleteSelected" class="danger">Excluir selecionado</button></div>
+<div class="viewport" id="viewport"><canvas id="mapCanvas" aria-label="Editor de mapa visto diretamente de cima"></canvas></div>
+<div class="status" id="status">Visão superior ortográfica. Selecione uma ferramenta para colocar elementos.</div>
+</section>
+<aside>
+<h2>Elemento selecionado</h2><div id="inspector"><div class="empty">Selecione um elemento no mapa.</div></div>
+<div class="section"><h2>Chão quadriculado</h2>
+<div class="pair"><div><label for="floorA">Cor primária</label><input id="floorA" type="color" value="#17191f"></div><div><label for="floorB">Cor secundária</label><input id="floorB" type="color" value="#e7e5dc"></div></div>
+<p class="hint">As cores alternam em todas as casas do mapa, inclusive sob os elementos.</p>
+</div>
+<div class="section"><h2>Iluminação superior</h2>
+<label for="lightColor">Cor da iluminação</label><input id="lightColor" type="color" value="#ffe3ad">
+<label for="lightAngle">Ângulo (graus)</label><input id="lightAngle" type="range" min="0" max="359" value="315"><div class="hint" id="angleValue">315°</div>
+<label for="lightStrength">Força da iluminação</label><input id="lightStrength" type="range" min="0" max="100" value="35"><div class="hint" id="strengthValue">35%</div>
+<label for="lightShader">Shader de iluminação</label><select id="lightShader"><option value="soft">Suave / difuso</option><option value="cinematic">Cinematográfico</option><option value="hard">Direcional / marcado</option><option value="ambient">Ambiente uniforme</option></select>
+</div>
+<div class="section"><h2>Elementos posicionados</h2><div id="objectList" class="object-list"><div class="empty">Nenhum elemento adicionado.</div></div></div>
+</aside></div>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const canvas = $('mapCanvas'), ctx = canvas.getContext('2d'), viewport = $('viewport');
-  const state = {width:16,height:12,objects:[],selected:null,tool:null,grid:true,scale:1,panX:0,panY:0,drag:null,nextId:1};
-  const colors = {terrain:'#627d69',decoration:'#b9a16b',obstacle:'#7f8998',interactive:'#d5b65e',spawn:'#72b9a1',marker:'#bd8cce'};
-  const labels = {terrain:'Terreno',decoration:'Decoração',obstacle:'Obstáculo',interactive:'Interativo',spawn:'Ponto inicial',marker:'Marcador'};
-  const tileW=64,tileH=32;
-  function project(x,y,z=0){return{x:(x-y)*tileW/2,y:(x+y)*tileH/2-z*18}}
-  function screen(p){return{x:viewport.clientWidth/2+state.panX+p.x*state.scale,y:viewport.clientHeight/2+state.panY+p.y*state.scale}}
-  function unproject(px,py){const x=(px-viewport.clientWidth/2-state.panX)/state.scale,y=(py-viewport.clientHeight/2-state.panY)/state.scale;return{x:Math.floor((x/(tileW/2)+y/(tileH/2))/2),y:Math.floor((y/(tileH/2)-x/(tileW/2))/2)}}
-  function resize(){const r=viewport.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-  function diamond(x,y,fill,stroke='#405064'){ctx.beginPath();ctx.moveTo(x,y-tileH/2);ctx.lineTo(x+tileW/2,y);ctx.lineTo(x,y+tileH/2);ctx.lineTo(x-tileW/2,y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke()}
-  function draw(){const w=viewport.clientWidth,h=viewport.clientHeight;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2+state.panX,h/2+state.panY);ctx.scale(state.scale,state.scale);
-    for(let y=0;y<state.height;y++)for(let x=0;x<state.width;x++){const p=project(x,y);if(state.grid)diamond(p.x,p.y,'rgba(120,145,166,.10)','rgba(170,190,210,.24)');}
-    for(const o of state.objects){const p=project(o.x,o.y,o.elevation||0);let fill=colors[o.kind]||'#9aa4b2';if(o.id===state.selected)fill='#f0ce77';diamond(p.x,p.y,fill,o.id===state.selected?'#fff2c4':'#202b3a');ctx.fillStyle='#10151f';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(o.name||labels[o.kind],p.x,p.y+4);if((o.elevation||0)>0){ctx.strokeStyle=fill;ctx.beginPath();ctx.moveTo(p.x-tileW/2,p.y);ctx.lineTo(p.x-tileW/2,p.y-o.elevation*18);ctx.lineTo(p.x,p.y-tileH/2-o.elevation*18);ctx.stroke();}}
-    ctx.restore()}
-  function renderList(){const list=$('objectList');list.innerHTML='';if(!state.objects.length){list.innerHTML='<div class="empty">O mapa ainda está vazio.</div>';return}state.objects.forEach(o=>{const row=document.createElement('div');row.className='object-row'+(o.id===state.selected?' active':'');const name=document.createElement('span');name.textContent=o.name+' · ('+o.x+', '+o.y+')';const btn=document.createElement('button');btn.textContent='Ver';btn.onclick=()=>select(o.id);row.append(name,btn);list.append(row)})}
-  function select(id){state.selected=id;const o=state.objects.find(v=>v.id===id);const box=$('inspector');box.innerHTML='';if(!o){box.innerHTML='<div class="empty">Nenhum elemento selecionado.</div>'}else{box.innerHTML='<label>Nome</label><input id="objName"><label>Tipo</label><select id="objKind">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select><div class="field-row"><div><label>X</label><input id="objX" type="number"></div><div><label>Y</label><input id="objY" type="number"></div></div><label>Elevação visual</label><input id="objElevation" type="number" min="0" max="20"><label>Notas / função</label><textarea id="objNotes"></textarea>';[['objName','name'],['objKind','kind'],['objX','x'],['objY','y'],['objElevation','elevation'],['objNotes','notes']].forEach(([id,key])=>{$(id).value=o[key]??(key==='elevation'?0:'');$(id).addEventListener('change',()=>{o[key]=['x','y','elevation'].includes(key)?Number($(id).value):$(id).value;draw();renderList()})})}draw();renderList();$('status').textContent=o?'Selecionado: '+o.name+' ('+o.x+', '+o.y+').':'Seleção removida.'}
-  function add(kind,x,y){const o={id:'element-'+state.nextId++,kind,name:labels[kind],x,y,elevation:0,notes:''};state.objects.push(o);select(o.id)}
-  function pointer(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-  function hit(pt){let best=null;for(const o of state.objects){const p=screen(project(o.x,o.y,o.elevation||0));if(Math.abs(pt.x-p.x)<=tileW*state.scale/2&&Math.abs(pt.y-p.y)<=tileH*state.scale/2)best=o}return best}
-  canvas.addEventListener('pointerdown',e=>{const p=pointer(e);const found=hit(p);if(state.tool){const c=unproject(p.x,p.y);if(c.x>=0&&c.y>=0&&c.x<state.width&&c.y<state.height){add(state.tool,c.x,c.y);state.tool=null;$('status').textContent='Elemento adicionado.'}return}if(found){select(found.id);state.drag={type:'object',id:found.id,start:p,last:p}}else{state.drag={type:'pan',start:p,last:p};viewport.classList.add('dragging')}canvas.setPointerCapture(e.pointerId)});
-  canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=pointer(e),dx=p.x-state.drag.last.x,dy=p.y-state.drag.last.y;if(state.drag.type==='pan'){state.panX+=dx;state.panY+=dy;draw()}else{const c=unproject(p.x,p.y);const o=state.objects.find(v=>v.id===state.drag.id);if(o&&c.x>=0&&c.y>=0&&c.x<state.width&&c.y<state.height){o.x=c.x;o.y=c.y;select(o.id)}}state.drag.last=p});
-  canvas.addEventListener('pointerup',()=>{state.drag=null;viewport.classList.remove('dragging')});
-  canvas.addEventListener('wheel',e=>{e.preventDefault();state.scale=Math.max(.35,Math.min(2.5,state.scale*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
-  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{$('status').textContent='Ferramenta ativa: '+labels[b.dataset.kind]+'. Clique numa célula.';state.tool=b.dataset.kind});
-  $('mapWidth').onchange=$('mapHeight').onchange=()=>{state.width=Math.max(4,Math.min(100,Number($('mapWidth').value)||4));state.height=Math.max(4,Math.min(100,Number($('mapHeight').value)||4));$('mapWidth').value=state.width;$('mapHeight').value=state.height;draw()};
-  $('zoomIn').onclick=()=>{state.scale=Math.min(2.5,state.scale*1.15);draw()};$('zoomOut').onclick=()=>{state.scale=Math.max(.35,state.scale/1.15);draw()};$('center').onclick=()=>{state.panX=0;state.panY=0;state.scale=1;draw()};$('toggleGrid').onclick=()=>{state.grid=!state.grid;draw()};
-  $('deleteSelected').onclick=()=>{state.objects=state.objects.filter(o=>o.id!==state.selected);select(null)};
-  function serialize(){return{format:'chess-rpg-map',version:1,region:$('region').value,phase:Number($('phase').value)||1,act:Number($('act').value)||1,name:$('mapName').value,width:state.width,height:state.height,coordinateSystem:'isometric-grid-x-y',view:{projection:'isometric-2.5d',camera:'fixed-top-down-pannable'},objects:state.objects}}
-  $('export').onclick=()=>{const data=JSON.stringify(serialize(),null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chessrpg-the-glommy-fog-fase-'+$('phase').value+'-ato-'+$('act').value+'.json';a.click();URL.revokeObjectURL(url);$('saveStatus').textContent='JSON exportado: '+state.objects.length+' elemento(s).'};
-  $('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='chess-rpg-map'||!Array.isArray(d.objects))throw Error('Formato incompatível');$('region').value=d.region||'';$('phase').value=d.phase||1;$('act').value=d.act||1;$('mapName').value=d.name||'';state.width=d.width||16;state.height=d.height||12;$('mapWidth').value=state.width;$('mapHeight').value=state.height;state.objects=d.objects;state.nextId=state.objects.length+1;select(null);$('saveStatus').textContent='JSON importado com sucesso.'}catch(err){$('saveStatus').textContent='Não foi possível importar: '+err.message}e.target.value=''};
-  window.addEventListener('resize',resize);resize();
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('mapCanvas'),ctx=canvas.getContext('2d'),viewport=$('viewport');
+const labels={lake:'Lago',mountain:'Montanha',fog:'Neblina',house:'Casa',campfire:'Fogueira',lamp:'Poste de luz medieval','phase-easy':'Fase fácil',treasure:'Baú do tesouro','phase-special':'Fase especial','phase-sub-boss':'Fase sub-boss','phase-boss':'Fase boss','phase-medium':'Fase média','phase-hard':'Fase difícil',bridge:'Ponte'};
+const colors={lake:'#397eaa',mountain:'#7e8792',fog:'#c5d1d7',house:'#a77a55',campfire:'#ed873d',lamp:'#e8c56c','phase-easy':'#6dbb79',treasure:'#d5ae42','phase-special':'#b78ce5','phase-sub-boss':'#c58a58','phase-boss':'#d65d5d','phase-medium':'#72a9d7','phase-hard':'#d98243',bridge:'#987451'};
+const state={width:18,height:14,objects:[],selected:null,tool:null,showGrid:true,scale:1,panX:0,panY:0,drag:null,nextId:1};
+const cell=48;
+function hexRgb(hex){return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)}}
+function rgba(hex,a){const c=hexRgb(hex);return'rgba('+c.r+','+c.g+','+c.b+','+a+')'}
+function point(x,y){return{x:viewport.clientWidth/2+state.panX+(x-state.width/2)*cell*state.scale,y:viewport.clientHeight/2+state.panY+(y-state.height/2)*cell*state.scale}}
+function cellAt(px,py){return{x:Math.floor((px-viewport.clientWidth/2-state.panX)/(cell*state.scale)+state.width/2),y:Math.floor((py-viewport.clientHeight/2-state.panY)/(cell*state.scale)+state.height/2)}}
+function resize(){const r=viewport.getBoundingClientRect(),d=Math.max(1,devicePixelRatio||1);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+function draw(){
+ const w=viewport.clientWidth,h=viewport.clientHeight;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2+state.panX,h/2+state.panY);ctx.scale(state.scale,state.scale);ctx.translate(-state.width*cell/2,-state.height*cell/2);
+ const a=$('floorA').value,b=$('floorB').value;
+ for(let y=0;y<state.height;y++)for(let x=0;x<state.width;x++){ctx.fillStyle=(x+y)%2?a:b;ctx.fillRect(x*cell,y*cell,cell,cell);if(state.showGrid){ctx.strokeStyle='rgba(80,90,105,.35)';ctx.strokeRect(x*cell,y*cell,cell,cell)}}
+ for(const o of state.objects)drawObject(o);
+ const light=$('lightColor').value,str=Number($('lightStrength').value)/100,ang=Number($('lightAngle').value)*Math.PI/180,dx=Math.cos(ang)*state.width*cell*.45,dy=Math.sin(ang)*state.height*cell*.45;
+ if(str>0&&$('lightShader').value!=='ambient'){const grad=ctx.createLinearGradient(state.width*cell/2-dx,state.height*cell/2-dy,state.width*cell/2+dx,state.height*cell/2+dy);grad.addColorStop(0,rgba(light,str*.58));grad.addColorStop(.5,rgba(light,str*.15));grad.addColorStop(1,'rgba(0,0,0,'+(str*.34)+')');ctx.fillStyle=grad;ctx.fillRect(0,0,state.width*cell,state.height*cell)}else if(str>0){ctx.fillStyle=rgba(light,str*.22);ctx.fillRect(0,0,state.width*cell,state.height*cell)}
+ if($('lightShader').value==='cinematic'){const g=ctx.createRadialGradient(state.width*cell*.42,state.height*cell*.38,10,state.width*cell*.5,state.height*cell*.5,Math.max(state.width,state.height)*cell*.75);g.addColorStop(0,rgba(light,str*.18));g.addColorStop(1,'rgba(0,0,0,.4)');ctx.fillStyle=g;ctx.fillRect(0,0,state.width*cell,state.height*cell)}
+ ctx.restore()
+}
+function drawObject(o){
+ const x=o.x*cell,y=o.y*cell,w=(o.width||1)*cell,h=(o.height||1)*cell,sel=o.id===state.selected;
+ ctx.save();ctx.translate(x,y);ctx.fillStyle=colors[o.kind]||'#ddd';ctx.strokeStyle=sel?'#fff2b0':'#263242';ctx.lineWidth=sel?3:2;
+ if(o.kind==='lake'){ctx.beginPath();ctx.ellipse(w/2,h/2,w*.48,h*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(220,245,255,.55)';ctx.beginPath();ctx.arc(w*.48,h*.48,w*.22,0,Math.PI*1.5);ctx.stroke()}
+ else if(o.kind==='mountain'){ctx.beginPath();ctx.moveTo(2,h-2);ctx.lineTo(w*.48,2);ctx.lineTo(w-2,h-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e1e5e8';ctx.beginPath();ctx.moveTo(w*.35,h*.34);ctx.lineTo(w*.48,2);ctx.lineTo(w*.62,h*.35);ctx.closePath();ctx.fill()}
+ else if(o.kind==='fog'){ctx.globalAlpha=.58;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(w*(.2+i*.2),h*(.45+(i%2)*.12),Math.min(w,h)*.25,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;ctx.strokeRect(1,1,w-2,h-2)}
+ else if(o.kind==='house'){ctx.fillRect(w*.18,h*.38,w*.64,h*.55);ctx.beginPath();ctx.moveTo(w*.1,h*.4);ctx.lineTo(w*.5,h*.08);ctx.lineTo(w*.9,h*.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#352b27';ctx.fillRect(w*.43,h*.62,w*.16,h*.31)}
+ else if(o.kind==='campfire'){ctx.beginPath();ctx.moveTo(w*.5,h*.12);ctx.quadraticCurveTo(w*.9,h*.58,w*.5,h*.82);ctx.quadraticCurveTo(w*.12,h*.6,w*.5,h*.12);ctx.fill();ctx.stroke();ctx.strokeStyle='#765035';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(w*.25,h*.82);ctx.lineTo(w*.75,h*.82);ctx.moveTo(w*.32,h*.7);ctx.lineTo(w*.68,h*.9);ctx.stroke()}
+ else if(o.kind==='lamp'){ctx.strokeStyle='#4c3b2a';ctx.lineWidth=Math.max(3,cell*.09);ctx.beginPath();ctx.moveTo(w/2,h*.9);ctx.lineTo(w/2,h*.2);ctx.stroke();ctx.fillRect(w*.28,h*.13,w*.44,h*.18);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.arc(w/2,h*.22,w*.12,0,Math.PI*2);ctx.fill()}
+ else if(o.kind==='bridge'){ctx.fillRect(0,0,w,h);ctx.strokeStyle='#60472f';for(let xx=0;xx<=w;xx+=cell*.25){ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,h);ctx.stroke()}ctx.strokeRect(0,0,w,h)}
+ else {ctx.beginPath();ctx.arc(w/2,h/2,Math.min(w,h)*.37,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#17202b';ctx.font='bold '+Math.max(11,cell*.38)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const glyph={'phase-easy':'1','phase-medium':'2','phase-hard':'3','phase-special':'✦','phase-sub-boss':'♞','phase-boss':'♛',treasure:'◆'}[o.kind]||'?';ctx.fillText(glyph,w/2,h/2)}
+ if(sel){ctx.setLineDash([5,3]);ctx.strokeStyle='#fff2b0';ctx.strokeRect(-2,-2,w+4,h+4)}ctx.restore();
+}
+function renderList(){const list=$('objectList');list.innerHTML='';if(!state.objects.length){list.innerHTML='<div class="empty">Nenhum elemento adicionado.</div>';return}state.objects.forEach(o=>{const row=document.createElement('div');row.className='object-row'+(o.id===state.selected?' active':'');const span=document.createElement('span');span.textContent=o.name+' · '+o.x+','+o.y;const btn=document.createElement('button');btn.textContent='Ver';btn.onclick=()=>select(o.id);row.append(span,btn);list.append(row)})}
+function select(id){state.selected=id;const o=state.objects.find(v=>v.id===id),box=$('inspector');box.innerHTML='';if(!o){box.innerHTML='<div class="empty">Selecione um elemento no mapa.</div>'}else{
+ let html='<label>Nome</label><input id="oName"><div class="pair"><div><label>X</label><input id="oX" type="number"></div><div><label>Y</label><input id="oY" type="number"></div></div>';
+ if(o.kind==='bridge')html+='<div class="pair"><div><label>Largura (casas brutas)</label><input id="oWidth" type="number" min="1" max="100"></div><div><label>Altura (casas brutas)</label><input id="oHeight" type="number" min="1" max="100"></div></div><p class="hint">A ponte ocupa exatamente esta quantidade de casas do tabuleiro.</p>';
+ html+='<label>Notas</label><textarea id="oNotes"></textarea>';box.innerHTML=html;
+ [['oName','name'],['oX','x'],['oY','y'],['oNotes','notes'],...(o.kind==='bridge'?[['oWidth','width'],['oHeight','height']]:[])].forEach(([id,key])=>{$(id).value=o[key]??(key==='width'||key==='height'?2:'');$(id).onchange=()=>{o[key]=['x','y','width','height'].includes(key)?Math.max(key==='width'||key==='height'?1:0,Number($(id).value)||0):$(id).value;draw();renderList()}})}
+ draw();renderList();$('status').textContent=o?'Selecionado: '+o.name+' ('+o.x+', '+o.y+').':'Seleção removida.'}
+function add(kind,x,y){const o={id:'map-object-'+state.nextId++,kind,name:labels[kind],x,y,width:kind==='bridge'?3:1,height:kind==='bridge'?1:1,notes:''};state.objects.push(o);select(o.id)}
+function pointer(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function hit(p){const c=cellAt(p.x,p.y);return [...state.objects].reverse().find(o=>c.x>=o.x&&c.y>=o.y&&c.x<o.x+(o.width||1)&&c.y<o.y+(o.height||1))}
+canvas.addEventListener('pointerdown',e=>{const p=pointer(e),c=cellAt(p.x,p.y);if(e.button===1||e.button===2){state.drag={type:'pan',last:p};viewport.classList.add('panning');canvas.setPointerCapture(e.pointerId);return}if(c.x<0||c.y<0||c.x>=state.width||c.y>=state.height)return;
+ if(state.tool==='raw-square'){state.objects=state.objects.filter(o=>!(c.x>=o.x&&c.y>=o.y&&c.x<o.x+(o.width||1)&&c.y<o.y+(o.height||1)));select(null);$('status').textContent='Elementos da casa bruta removidos. O piso quadriculado foi preservado.';return}
+ if(state.tool){add(state.tool,c.x,c.y);document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===state.tool));$('status').textContent=labels[state.tool]+' adicionado.';return}
+ const o=hit(p);if(o){select(o.id);state.drag={type:'object',id:o.id,last:p}}else{state.drag={type:'pan',last:p};viewport.classList.add('panning')}canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=pointer(e),dx=p.x-state.drag.last.x,dy=p.y-state.drag.last.y;if(state.drag.type==='pan'){state.panX+=dx;state.panY+=dy;draw()}else{const c=cellAt(p.x,p.y),o=state.objects.find(v=>v.id===state.drag.id);if(o&&c.x>=0&&c.y>=0&&c.x<state.width&&c.y<state.height){o.x=c.x;o.y=c.y;draw();renderList()}}state.drag.last=p});
+function endDrag(){state.drag=null;viewport.classList.remove('panning')}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();state.scale=Math.max(.35,Math.min(2.5,state.scale*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));$('status').textContent=state.tool==='raw-square'?'Casa bruta: clique para apagar elementos naquela casa.':'Ferramenta ativa: '+labels[state.tool]+'. Clique numa casa.'});
+$('mapWidth').onchange=$('mapHeight').onchange=()=>{state.width=Math.max(4,Math.min(100,Number($('mapWidth').value)||4));state.height=Math.max(4,Math.min(100,Number($('mapHeight').value)||4));$('mapWidth').value=state.width;$('mapHeight').value=state.height;draw()};
+$('zoomIn').onclick=()=>{state.scale=Math.min(2.5,state.scale*1.15);draw()};$('zoomOut').onclick=()=>{state.scale=Math.max(.35,state.scale/1.15);draw()};$('center').onclick=()=>{state.panX=state.panY=0;state.scale=1;draw()};$('toggleGrid').onclick=()=>{state.showGrid=!state.showGrid;$('toggleGrid').textContent='Grade: '+(state.showGrid?'ligada':'desligada');draw()};
+$('deleteSelected').onclick=()=>{state.objects=state.objects.filter(o=>o.id!==state.selected);select(null)};
+['floorA','floorB','lightColor','lightStrength','lightShader'].forEach(id=>$(id).addEventListener('input',draw));$('lightAngle').oninput=()=>{$('angleValue').textContent=$('lightAngle').value+'°';draw()};$('lightStrength').oninput=()=>{$('strengthValue').textContent=$('lightStrength').value+'%';draw()};
+function serialize(){return{format:'chess-rpg-map',version:2,region:$('region').value,phase:Number($('phase').value)||1,act:Number($('act').value)||1,name:$('mapName').value,width:state.width,height:state.height,coordinateSystem:'top-down-orthographic-chess-grid',floor:{pattern:'chessboard',primary:$('floorA').value,secondary:$('floorB').value},lighting:{direction:'top',color:$('lightColor').value,angleDegrees:Number($('lightAngle').value),strengthPercent:Number($('lightStrength').value),shader:$('lightShader').value},camera:{projection:'orthographic-top-down',pannable:true},objects:state.objects}}
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chessrpg-'+$('region').value.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-fase-'+$('phase').value+'-ato-'+$('act').value+'.json';a.click();URL.revokeObjectURL(url);$('saveStatus').textContent='JSON exportado com '+state.objects.length+' elemento(s).'};
+$('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='chess-rpg-map'||!Array.isArray(d.objects))throw Error('Formato incompatível');$('region').value=d.region||'';$('phase').value=d.phase||1;$('act').value=d.act||1;$('mapName').value=d.name||'';state.width=d.width||18;state.height=d.height||14;$('mapWidth').value=state.width;$('mapHeight').value=state.height;state.objects=d.objects;state.nextId=state.objects.length+1;if(d.floor){$('floorA').value=d.floor.primary||'#17191f';$('floorB').value=d.floor.secondary||'#e7e5dc'}if(d.lighting){$('lightColor').value=d.lighting.color||'#ffe3ad';$('lightAngle').value=d.lighting.angleDegrees??315;$('lightStrength').value=d.lighting.strengthPercent??35;$('lightShader').value=d.lighting.shader||'soft'}$('angleValue').textContent=$('lightAngle').value+'°';$('strengthValue').textContent=$('lightStrength').value+'%';select(null);$('saveStatus').textContent='JSON importado com sucesso.'}catch(err){$('saveStatus').textContent='Falha ao importar: '+err.message}e.target.value=''};
+window.addEventListener('resize',resize);resize();
 })();
-</script>
-</body>
-</html>
+</script></body></html>
