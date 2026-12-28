@@ -471,7 +471,7 @@ function handleLiveTile(x,y){
         }
         gameState.board[nextY][nextX]=from.p;
         gameState.jumpingId=from.p.id;renderLiveBoard("Turno do adversário...");gameState.jumpingId=null;
-        setTimeout(enemyTurn,700);
+        setTimeout(enemyTurn,10000);
         return;
       }
       gameState.board[nextY][nextX]=from.p;
@@ -495,7 +495,7 @@ function enemyTurn(){
   }
   const ny=enemy.y+forward;
   if(ny>=0&&ny<5&&!gameState.board[ny][enemy.x]){gameState.board[enemy.y][enemy.x]=null;gameState.board[ny][enemy.x]=enemy.p}
-  gameState.turn="player";gameState.busy=false;renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");
+  gameState.turn="player";gameState.busy=false;gameState.jumpingId=enemy.p.id;renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");gameState.jumpingId=null;
 }
 
 document.addEventListener("click", event => {
