@@ -384,9 +384,9 @@ document.querySelector("#battle-back").addEventListener("click",()=>{battleScree
 function playerRows(){return gameState.color==="white"?[3,4]:[0,1]}
 function renderDeployment(){
   gameState.board=Array.from({length:5},()=>Array(5).fill(null));
-  const enemyY=gameState.color==="white"?1:3;
-  gameState.board[enemyY][2]={id:"enemy-pawn-1",type:"pawn",side:"enemy",lives:1};
-  battleContent.innerHTML='<h3>Posicione suas peças</h3><p>Selecione uma peça do inventário e depois escolha uma casa da sua metade do tabuleiro. É obrigatório posicionar pelo menos uma peça.</p><div class="setup-row" id="deployment-pieces"></div><div class="battle-board" id="deployment-board"></div><p id="deployment-count">Peças posicionadas: 0</p><button class="battle-button" id="begin-battle" disabled>Começar batalha</button>';
+  const enemy=phase1Config.rounds[0].enemies[0];
+  gameState.board[enemy.y][enemy.x]={id:enemy.id,type:enemy.type,side:"enemy",lives:enemy.lives};
+  battleContent.innerHTML='<h3>Posicione suas peças</h3><p>Selecione uma peça do inventário e depois escolha uma casa da sua metade. É obrigatório posicionar pelo menos uma peça. Dica: fique na linha mais próxima do centro e ao lado do inimigo para tentar capturá-lo.</p><div class="setup-row" id="deployment-pieces"></div><div class="battle-board" id="deployment-board"></div><p id="deployment-count">Peças posicionadas: 0</p><button class="battle-button" id="begin-battle" disabled>Começar batalha</button>';
   renderDeploymentPieces();renderDeploymentBoard();
 }
 function renderDeploymentPieces(){
