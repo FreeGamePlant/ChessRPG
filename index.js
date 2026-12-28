@@ -429,7 +429,7 @@ function renderLiveBoard(message){
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
     const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;
     const p=gameState.board[y][x];
-    if(p)cell.innerHTML='<span class="battle-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+'">'+symbolFor[p.type]+'</span>';
+    if(p)cell.innerHTML='<span class="battle-piece '+(p.side==="player"?gameState.color:(gameState.color==="white"?"black":"white"))+(gameState.jumpingId===p.id?" jumping":"")+'">'+symbolFor[p.type]+'</span>';
     host.appendChild(cell);
   }
 }
@@ -459,7 +459,7 @@ function handleLiveTile(x,y){
       gameState.board[currentY][currentX]=null;
       if(step===steps){
         if(validCapture){
-          gameState.board[nextY][nextX]=null;
+          gameState.board[nextY][nextX]=from.p;
           const source=from.p.source;source.xp+=phase1Config.rewards.xp;
           if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
           gameState.gcc+=phase1Config.rewards.gcc*source.reciprocity;
@@ -470,13 +470,13 @@ function handleLiveTile(x,y){
           return;
         }
         gameState.board[nextY][nextX]=from.p;
-        renderLiveBoard("Turno do adversário...");
+        gameState.jumpingId=from.p.id;renderLiveBoard("Turno do adversário...");gameState.jumpingId=null;
         setTimeout(enemyTurn,700);
         return;
       }
       gameState.board[nextY][nextX]=from.p;
       currentY=nextY;currentX=nextX;
-      renderLiveBoard("Movimento: casa "+step+" de "+steps+".");
+      gameState.jumpingId=from.p.id;renderLiveBoard("Movimento: casa "+step+" de "+steps+".");gameState.jumpingId=null;
       advanceOneTile();
     },from.p.speedSeconds*1000);
   }
