@@ -145,6 +145,7 @@ function createWorldMap() {
   loading.hidden=true;
 
   function selectPhase(o) {
+    enter.disabled=false; enter.textContent="Selecionar fase";
     title.textContent=o.name;
     const kind=o.kind==="phase-easy"?"Fase fácil":o.kind==="phase-medium"?"Fase média":o.kind==="phase-hard"?"Fase difícil":"Fase especial";
     description.textContent=kind+" · The Glommy Fog · Ato 1";
