@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827">
-<title>Chess RPG — Editor de Mapas</title>
+<title>Chess RPG — Editor de Mapas 3D</title>
 <style>
 :root{color-scheme:dark;--bg:#10151f;--panel:#192231;--line:#344256;--gold:#d9b86c;--muted:#aab5c5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f0e8;font:14px/1.5 system-ui,sans-serif}
@@ -13,21 +13,23 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 button{padding:8px 9px;border:1px solid #58677c;border-radius:4px;background:#263449;color:#fff;cursor:pointer}button:hover{border-color:var(--gold);background:#33445d}.primary{background:#85632e;border-color:var(--gold)}.danger{border-color:#8b5050;background:#48282d}
 .palette{display:grid;grid-template-columns:1fr 1fr;gap:6px}.palette button{font-size:11px;text-align:left;min-height:37px}.palette button.active{border-color:#f3d58d;background:#5a4828}
 .hint{font-size:11px;color:var(--muted);margin:9px 0}.toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;background:#141d2a;border-bottom:1px solid var(--line)}
-.workspace{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport{position:relative;flex:1;overflow:hidden;background:#182333;cursor:crosshair}.viewport.panning{cursor:grabbing}canvas{display:block;width:100%;height:100%}.status{padding:7px 10px;background:#141d2a;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
-.object-list{display:flex;flex-direction:column;gap:5px;margin-top:7px}.object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;border:1px solid var(--line);border-radius:4px;font-size:11px}.object-row.active{border-color:var(--gold);background:#2b303a}.object-row button{padding:2px 7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.empty{padding:10px;border:1px dashed var(--line);color:var(--muted);font-size:11px}.section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.inline{display:flex;align-items:center;gap:8px}.inline input{flex:1}
+.workspace{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport{position:relative;flex:1;overflow:hidden;background:linear-gradient(#192b3e,#101925);cursor:grab}.viewport.dragging{cursor:grabbing}#scene{display:block;width:100%;height:100%}.status{padding:7px 10px;background:#141d2a;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
+.object-list{display:flex;flex-direction:column;gap:5px;margin-top:7px}.object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;border:1px solid var(--line);border-radius:4px;font-size:11px}.object-row.active{border-color:var(--gold);background:#2b303a}.object-row button{padding:2px 7px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.empty{padding:10px;border:1px dashed var(--line);color:var(--muted);font-size:11px}.section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 @media(max-width:1050px){.app{grid-template-columns:235px minmax(0,1fr);height:auto;min-height:calc(100vh - 58px)}aside:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.workspace{height:65vh;min-height:430px}}
 @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.app{display:flex;flex-direction:column}.workspace{order:0;height:58vh;min-height:370px}aside{order:1;border:0!important;border-top:1px solid var(--line)}}
-</style></head>
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
 <body>
-<header><div><h1>CHESS RPG · EDITOR DE MAPAS</h1><small>Visão superior · grade de xadrez · exportação JSON</small></div><small>CONSISTÊNCIA E PERTINÊNCIA</small></header>
+<header><div><h1>CHESS RPG · EDITOR DE MAPAS 3D</h1><small>Cenário tridimensional · câmera livre · grade de xadrez</small></div><small>CONSISTÊNCIA E PERTINÊNCIA</small></header>
 <div class="app">
 <aside>
 <h2>Região e fase</h2>
 <label for="region">Região</label><input id="region" value="The Glommy Fog">
 <div class="pair"><div><label for="phase">Fase</label><input id="phase" type="number" min="1" value="1"></div><div><label for="act">Ato</label><input id="act" type="number" min="1" value="1"></div></div>
 <label for="mapName">Nome do mapa</label><input id="mapName" placeholder="Nome da área">
-<div class="pair"><div><label for="mapWidth">Largura (casas)</label><input id="mapWidth" type="number" min="4" max="100" value="18"></div><div><label for="mapHeight">Altura (casas)</label><input id="mapHeight" type="number" min="4" max="100" value="14"></div></div>
-<p class="hint">O chão inteiro já é preenchido automaticamente com casas alternadas. As cores iniciais são preto e branco.</p>
+<div class="pair"><div><label for="mapWidth">Largura (casas)</label><input id="mapWidth" type="number" min="4" max="100" value="18"></div><div><label for="mapHeight">Profundidade (casas)</label><input id="mapHeight" type="number" min="4" max="100" value="14"></div></div>
+<p class="hint">O terreno é composto por blocos 3D alternados, como um tabuleiro de xadrez.</p>
 <h2 class="section">Elementos do mapa</h2>
 <div class="palette" id="palette">
 <button data-kind="lake">◉ Lago</button><button data-kind="mountain">▲ Montanha</button>
@@ -37,98 +39,99 @@ button{padding:8px 9px;border:1px solid #58677c;border-radius:4px;background:#26
 <button data-kind="phase-special">✧ Fase especial</button><button data-kind="phase-sub-boss">♞ Fase sub-boss</button>
 <button data-kind="phase-boss">♛ Fase boss</button><button data-kind="phase-medium">② Fase média</button>
 <button data-kind="phase-hard">③ Fase difícil</button><button data-kind="bridge">▤ Ponte</button>
-<button data-kind="road">▰ Estrada</button>
-<button data-kind="raw-square">⌫ Casa bruta (apagar)</button>
+<button data-kind="road">▰ Estrada</button><button data-kind="raw-square">⌫ Casa bruta (apagar)</button>
 </div>
-<p class="hint">Selecione uma ferramenta e clique no tabuleiro. A ferramenta Casa bruta apaga elementos dos tipos 1 a 14 na casa clicada; ela não remove o chão quadriculado.</p>
+<p class="hint">Selecione um elemento e clique numa casa. A estrada herda o tom marrom da casa correspondente: clara sobre casa branca e escura sobre casa preta. Casa bruta apaga objetos, não o terreno.</p>
 <div class="actions"><button id="export" class="primary">Exportar JSON</button><button id="import">Importar JSON</button></div><input id="fileInput" type="file" accept=".json,application/json" hidden>
 <p class="hint" id="saveStatus" role="status">Nenhum JSON exportado nesta sessão.</p>
 </aside>
 <section class="workspace">
-<div class="toolbar"><button id="zoomOut">− Zoom</button><button id="zoomIn">+ Zoom</button><button id="center">Centralizar</button><button id="toggleGrid">Grade: ligada</button><button id="deleteSelected" class="danger">Excluir selecionado</button></div>
-<div class="viewport" id="viewport"><canvas id="mapCanvas" aria-label="Editor de mapa visto diretamente de cima"></canvas></div>
-<div class="status" id="status">Visão superior ortográfica. Selecione uma ferramenta para colocar elementos.</div>
+<div class="toolbar"><button id="cameraReset">Reiniciar câmera</button><button id="toggleGrid">Grade: ligada</button><button id="deleteSelected" class="danger">Excluir selecionado</button></div>
+<div class="viewport" id="viewport"><div id="scene" aria-label="Editor de cenário tridimensional"></div></div>
+<div class="status" id="status">Câmera 3D livre: arraste para girar, botão direito ou Shift + arraste para deslocar, roda para aproximar.</div>
 </section>
 <aside>
 <h2>Elemento selecionado</h2><div id="inspector"><div class="empty">Selecione um elemento no mapa.</div></div>
-<div class="section"><h2>Chão quadriculado</h2>
+<div class="section"><h2>Terreno quadriculado</h2>
 <div class="pair"><div><label for="floorA">Cor primária</label><input id="floorA" type="color" value="#17191f"></div><div><label for="floorB">Cor secundária</label><input id="floorB" type="color" value="#e7e5dc"></div></div>
-<p class="hint">As cores alternam em todas as casas do mapa, inclusive sob os elementos.</p>
+<p class="hint">As cores alternam em todos os blocos do terreno.</p>
 </div>
 <div class="section"><h2>Iluminação superior</h2>
 <label for="lightColor">Cor da iluminação</label><input id="lightColor" type="color" value="#ffe3ad">
 <label for="lightAngle">Ângulo (graus)</label><input id="lightAngle" type="range" min="0" max="359" value="315"><div class="hint" id="angleValue">315°</div>
-<label for="lightStrength">Força da iluminação</label><input id="lightStrength" type="range" min="0" max="100" value="35"><div class="hint" id="strengthValue">35%</div>
-<label for="lightShader">Shader de iluminação</label><select id="lightShader"><option value="soft">Suave / difuso</option><option value="cinematic">Cinematográfico</option><option value="hard">Direcional / marcado</option><option value="ambient">Ambiente uniforme</option></select>
+<label for="lightStrength">Força da iluminação</label><input id="lightStrength" type="range" min="0" max="100" value="65"><div class="hint" id="strengthValue">65%</div>
+<label for="lightShader">Estilo de iluminação</label><select id="lightShader"><option value="soft">Suave / difuso</option><option value="cinematic">Cinematográfico</option><option value="hard">Direcional / marcado</option><option value="ambient">Ambiente uniforme</option></select>
 </div>
 <div class="section"><h2>Elementos posicionados</h2><div id="objectList" class="object-list"><div class="empty">Nenhum elemento adicionado.</div></div></div>
 </aside></div>
-<script>
+<script type="module">
+import * as THREE from 'three';
 (()=>{
-const $=id=>document.getElementById(id),canvas=$('mapCanvas'),ctx=canvas.getContext('2d'),viewport=$('viewport');
+const $=id=>document.getElementById(id),host=$('scene');
 const labels={lake:'Lago',mountain:'Montanha',fog:'Neblina',house:'Casa',campfire:'Fogueira',lamp:'Poste de luz medieval','phase-easy':'Fase fácil',treasure:'Baú do tesouro','phase-special':'Fase especial','phase-sub-boss':'Fase sub-boss','phase-boss':'Fase boss','phase-medium':'Fase média','phase-hard':'Fase difícil',bridge:'Ponte',road:'Estrada'};
-const colors={lake:'#397eaa',mountain:'#7e8792',fog:'#c5d1d7',house:'#a77a55',campfire:'#ed873d',lamp:'#e8c56c','phase-easy':'#6dbb79',treasure:'#d5ae42','phase-special':'#b78ce5','phase-sub-boss':'#c58a58','phase-boss':'#d65d5d','phase-medium':'#72a9d7','phase-hard':'#d98243',bridge:'#987451',road:'#a8794f'};
-const state={width:18,height:14,objects:[],selected:null,tool:null,showGrid:true,scale:1,panX:0,panY:0,drag:null,nextId:1};
-const cell=48;
-function hexRgb(hex){return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)}}
-function rgba(hex,a){const c=hexRgb(hex);return'rgba('+c.r+','+c.g+','+c.b+','+a+')'}
-function point(x,y){return{x:viewport.clientWidth/2+state.panX+(x-state.width/2)*cell*state.scale,y:viewport.clientHeight/2+state.panY+(y-state.height/2)*cell*state.scale}}
-function cellAt(px,py){return{x:Math.floor((px-viewport.clientWidth/2-state.panX)/(cell*state.scale)+state.width/2),y:Math.floor((py-viewport.clientHeight/2-state.panY)/(cell*state.scale)+state.height/2)}}
-function resize(){const r=viewport.getBoundingClientRect(),d=Math.max(1,devicePixelRatio||1);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
-function draw(){
- const w=viewport.clientWidth,h=viewport.clientHeight;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2+state.panX,h/2+state.panY);ctx.scale(state.scale,state.scale);ctx.translate(-state.width*cell/2,-state.height*cell/2);
- const a=$('floorA').value,b=$('floorB').value;
- for(let y=0;y<state.height;y++)for(let x=0;x<state.width;x++){ctx.fillStyle=(x+y)%2?a:b;ctx.fillRect(x*cell,y*cell,cell,cell);if(state.showGrid){ctx.strokeStyle='rgba(80,90,105,.35)';ctx.strokeRect(x*cell,y*cell,cell,cell)}}
- for(const o of state.objects)drawObject(o);
- const light=$('lightColor').value,str=Number($('lightStrength').value)/100,ang=Number($('lightAngle').value)*Math.PI/180,dx=Math.cos(ang)*state.width*cell*.45,dy=Math.sin(ang)*state.height*cell*.45;
- if(str>0&&$('lightShader').value!=='ambient'){const grad=ctx.createLinearGradient(state.width*cell/2-dx,state.height*cell/2-dy,state.width*cell/2+dx,state.height*cell/2+dy);grad.addColorStop(0,rgba(light,str*.58));grad.addColorStop(.5,rgba(light,str*.15));grad.addColorStop(1,'rgba(0,0,0,'+(str*.34)+')');ctx.fillStyle=grad;ctx.fillRect(0,0,state.width*cell,state.height*cell)}else if(str>0){ctx.fillStyle=rgba(light,str*.22);ctx.fillRect(0,0,state.width*cell,state.height*cell)}
- if($('lightShader').value==='cinematic'){const g=ctx.createRadialGradient(state.width*cell*.42,state.height*cell*.38,10,state.width*cell*.5,state.height*cell*.5,Math.max(state.width,state.height)*cell*.75);g.addColorStop(0,rgba(light,str*.18));g.addColorStop(1,'rgba(0,0,0,.4)');ctx.fillStyle=g;ctx.fillRect(0,0,state.width*cell,state.height*cell)}
- ctx.restore()
-}
-function drawObject(o){
- const x=o.x*cell,y=o.y*cell,w=(o.width||1)*cell,h=(o.height||1)*cell,sel=o.id===state.selected;
- ctx.save();ctx.translate(x,y);ctx.fillStyle=colors[o.kind]||'#ddd';ctx.strokeStyle=sel?'#fff2b0':'#263242';ctx.lineWidth=sel?3:2;
- if(o.kind==='lake'){ctx.beginPath();ctx.ellipse(w/2,h/2,w*.48,h*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(220,245,255,.55)';ctx.beginPath();ctx.arc(w*.48,h*.48,w*.22,0,Math.PI*1.5);ctx.stroke()}
- else if(o.kind==='mountain'){ctx.beginPath();ctx.moveTo(2,h-2);ctx.lineTo(w*.48,2);ctx.lineTo(w-2,h-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e1e5e8';ctx.beginPath();ctx.moveTo(w*.35,h*.34);ctx.lineTo(w*.48,2);ctx.lineTo(w*.62,h*.35);ctx.closePath();ctx.fill()}
- else if(o.kind==='fog'){ctx.globalAlpha=.58;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(w*(.2+i*.2),h*(.45+(i%2)*.12),Math.min(w,h)*.25,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;ctx.strokeRect(1,1,w-2,h-2)}
- else if(o.kind==='house'){ctx.fillRect(w*.18,h*.38,w*.64,h*.55);ctx.beginPath();ctx.moveTo(w*.1,h*.4);ctx.lineTo(w*.5,h*.08);ctx.lineTo(w*.9,h*.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#352b27';ctx.fillRect(w*.43,h*.62,w*.16,h*.31)}
- else if(o.kind==='campfire'){ctx.beginPath();ctx.moveTo(w*.5,h*.12);ctx.quadraticCurveTo(w*.9,h*.58,w*.5,h*.82);ctx.quadraticCurveTo(w*.12,h*.6,w*.5,h*.12);ctx.fill();ctx.stroke();ctx.strokeStyle='#765035';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(w*.25,h*.82);ctx.lineTo(w*.75,h*.82);ctx.moveTo(w*.32,h*.7);ctx.lineTo(w*.68,h*.9);ctx.stroke()}
- else if(o.kind==='lamp'){ctx.strokeStyle='#4c3b2a';ctx.lineWidth=Math.max(3,cell*.09);ctx.beginPath();ctx.moveTo(w/2,h*.9);ctx.lineTo(w/2,h*.2);ctx.stroke();ctx.fillRect(w*.28,h*.13,w*.44,h*.18);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.arc(w/2,h*.22,w*.12,0,Math.PI*2);ctx.fill()}
- else if(o.kind==='bridge'){ctx.fillRect(0,0,w,h);ctx.strokeStyle='#60472f';for(let xx=0;xx<=w;xx+=cell*.25){ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,h);ctx.stroke()}ctx.strokeRect(0,0,w,h)}
- else if(o.kind==='road'){const dark=(o.x+o.y)%2===1;ctx.fillStyle=dark?'#70452b':'#b98250';ctx.fillRect(0,0,w,h);ctx.strokeStyle=dark?'#4d2e1d':'#8f5e38';ctx.lineWidth=Math.max(1.5,cell*.045);ctx.strokeRect(1,1,w-2,h-2)}
- else {ctx.beginPath();ctx.arc(w/2,h/2,Math.min(w,h)*.37,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#17202b';ctx.font='bold '+Math.max(11,cell*.38)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const glyph={'phase-easy':'1','phase-medium':'2','phase-hard':'3','phase-special':'✦','phase-sub-boss':'♞','phase-boss':'♛',treasure:'◆'}[o.kind]||'?';ctx.fillText(glyph,w/2,h/2)}
- if(sel){ctx.setLineDash([5,3]);ctx.strokeStyle='#fff2b0';ctx.strokeRect(-2,-2,w+4,h+4)}ctx.restore();
-}
+const state={width:18,height:14,objects:[],selected:null,tool:null,showGrid:true,nextId:1};
+const scene=new THREE.Scene();scene.background=new THREE.Color('#182638');scene.fog=new THREE.Fog('#182638',32,85);
+const camera=new THREE.PerspectiveCamera(48,1,.1,300);
+let yaw=-Math.PI/4,pitch=.86,distance=23;const target=new THREE.Vector3(0,0,0);
+function updateCamera(){pitch=Math.max(.035,Math.min(Math.PI-.035,pitch));const cp=Math.sin(pitch);camera.position.set(target.x+distance*cp*Math.sin(yaw),target.y+distance*Math.cos(pitch),target.z+distance*cp*Math.cos(yaw));camera.lookAt(target)}
+updateCamera();
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc8dcf4,0x34303a,1.35));
+const sun=new THREE.DirectionalLight(0xffe3ad,2.1);sun.position.set(-12,20,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+const ambient=new THREE.AmbientLight(0xffffff,.12);scene.add(ambient);
+const groundGroup=new THREE.Group(),objectGroup=new THREE.Group();scene.add(groundGroup,objectGroup);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=null,selectedMesh=null;
+const mats={};
+function material(color,roughness=.88,extra={}){return new THREE.MeshStandardMaterial({color,roughness,...extra})}
+function makeMesh(geo,mat,x,y,z,parent=objectGroup){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function clearGroup(g){while(g.children.length){const c=g.children.pop();c.traverse?.(n=>{n.geometry?.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}}
+function boardMaterial(color){return material(color,1)}
+function parity(x,y){return(x+y)%2===1}
+function buildGround(){clearGroup(groundGroup);const a=$('floorA').value,b=$('floorB').value;for(let z=0;z<state.height;z++)for(let x=0;x<state.width;x++){const dark=parity(x,z),m=makeMesh(new THREE.BoxGeometry(.99,.22,.99),boardMaterial(dark?b:a),x-state.width/2+.5,-.13,z-state.height/2+.5,groundGroup);m.userData={tile:true,x,z};}const base=makeMesh(new THREE.BoxGeometry(state.width,.22,state.height),material('#252b35'),0,-.36,0,groundGroup);base.receiveShadow=true}
+function tone(o){return parity(o.x,o.y)?'#70452b':'#b98250'}
+function createObject(o){const g=new THREE.Group();g.position.set(o.x-state.width/2+.5,0,o.y-state.height/2+.5);g.userData.objectId=o.id;const one=material('#8c969f'),wood=material('#806044'),stone=material('#737d88'),gold=material('#d3a849'),fire=material('#e87531'),green=material('#536c58');
+const add=(geo,mat,x=0,y=0,z=0)=>{const m=makeMesh(geo,mat,x,y,z,g);m.userData.objectId=o.id;return m};
+switch(o.kind){
+case'road':add(new THREE.BoxGeometry(.98,.035,.98),material(tone(o)),0,.015,0);break;
+case'lake':add(new THREE.CylinderGeometry(.47,.47,.07,40),material('#397eaa',.25,{metalness:.08}),0,.03,0);add(new THREE.CylinderGeometry(.4,.4,.012,40),material('#70b6d4',.2,{transparent:true,opacity:.6}),0,.072,0);break;
+case'mountain':add(new THREE.ConeGeometry(.48,1.35,5),stone,0,.65,0);add(new THREE.ConeGeometry(.19,.35,5),material('#d8dde0'),0,1.18,0);break;
+case'fog':for(let i=0;i<4;i++){const m=add(new THREE.SphereGeometry(.27,16,12),material('#c5d1d7',.9,{transparent:true,opacity:.48,depthWrite:false}),-.27+i*.18,.42+(i%2)*.1,0);m.scale.set(1,.5,1)}break;
+case'house':add(new THREE.BoxGeometry(.66,.48,.62),wood,0,.25,0);add(new THREE.ConeGeometry(.52,.48,4),material('#68433b'),0,.73,0).rotation.y=Math.PI/4;add(new THREE.BoxGeometry(.16,.28,.025),material('#352b27'),0,.14,-.32);break;
+case'campfire':add(new THREE.CylinderGeometry(.06,.06,.68,8),wood,0,.09,0).rotation.z=Math.PI/2;add(new THREE.CylinderGeometry(.06,.06,.68,8),wood,0,.09,0).rotation.x=Math.PI/2;add(new THREE.ConeGeometry(.2,.58,7),fire,0,.39,0);add(new THREE.ConeGeometry(.105,.34,7),material('#ffd16a'),0,.43,0);break;
+case'lamp':add(new THREE.CylinderGeometry(.035,.055,.78,8),wood,0,.39,0);add(new THREE.BoxGeometry(.32,.09,.25),wood,0,.79,0);add(new THREE.SphereGeometry(.09,12,10),material('#ffe2a0',.3,{emissive:'#ffbd52',emissiveIntensity:.7}),0,.68,0);break;
+case'bridge':{const w=o.width||3,h=o.height||1;add(new THREE.BoxGeometry(w*.96,.12,h*.9),wood,0,.1,0);for(let x=-w/2+.15;x<w/2;x+=.28)add(new THREE.BoxGeometry(.035,.18,h*.95),material('#5d402c'),x,.13,0);break}
+case'treasure':add(new THREE.BoxGeometry(.56,.36,.46),wood,0,.2,0);add(new THREE.BoxGeometry(.58,.12,.48),gold,0,.42,0);add(new THREE.BoxGeometry(.07,.15,.035),gold,0,.25,-.25);break;
+default:{const phaseColor={'phase-easy':'#6dbb79','phase-medium':'#72a9d7','phase-hard':'#d98243','phase-special':'#b78ce5','phase-sub-boss':'#c58a58','phase-boss':'#d65d5d'}[o.kind]||'#d5ae42';add(new THREE.CylinderGeometry(.34,.4,.13,24),material('#303744'),0,.08,0);add(new THREE.CylinderGeometry(.24,.24,.12,24),material(phaseColor),0,.19,0);add(new THREE.SphereGeometry(.12,16,12),material('#f4e6c4'),0,.34,0);}}
+if(o.id===state.selected){const ring=new THREE.Mesh(new THREE.BoxGeometry(1.04,.025,1.04),new THREE.MeshBasicMaterial({color:'#ffe49a',wireframe:true}));ring.position.y=.06;ring.userData.selection=true;g.add(ring)}
+objectGroup.add(g);return g}
+function rebuildObjects(){clearGroup(objectGroup);for(const o of state.objects)createObject(o)}
+function render(){renderer.render(scene,camera)}
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render()}
+function animate(){requestAnimationFrame(animate);render()}animate();new ResizeObserver(resize).observe(host);resize();
 function renderList(){const list=$('objectList');list.innerHTML='';if(!state.objects.length){list.innerHTML='<div class="empty">Nenhum elemento adicionado.</div>';return}state.objects.forEach(o=>{const row=document.createElement('div');row.className='object-row'+(o.id===state.selected?' active':'');const span=document.createElement('span');span.textContent=o.name+' · '+o.x+','+o.y;const btn=document.createElement('button');btn.textContent='Ver';btn.onclick=()=>select(o.id);row.append(span,btn);list.append(row)})}
-function select(id){state.selected=id;const o=state.objects.find(v=>v.id===id),box=$('inspector');box.innerHTML='';if(!o){box.innerHTML='<div class="empty">Selecione um elemento no mapa.</div>'}else{
- let html='<label>Nome</label><input id="oName"><div class="pair"><div><label>X</label><input id="oX" type="number"></div><div><label>Y</label><input id="oY" type="number"></div></div>';
- if(o.kind==='bridge')html+='<div class="pair"><div><label>Largura (casas brutas)</label><input id="oWidth" type="number" min="1" max="100"></div><div><label>Altura (casas brutas)</label><input id="oHeight" type="number" min="1" max="100"></div></div><p class="hint">A ponte ocupa exatamente esta quantidade de casas do tabuleiro.</p>';
- 
- html+='<label>Notas</label><textarea id="oNotes"></textarea>';box.innerHTML=html;
- [['oName','name'],['oX','x'],['oY','y'],['oNotes','notes'],...(o.kind==='bridge'?[['oWidth','width'],['oHeight','height']]:[])].forEach(([id,key])=>{$(id).value=o[key]??(key==='width'||key==='height'?2:key==='roadTone'?'light':'');$(id).onchange=()=>{const previous=o[key],numeric=['x','y','width','height'].includes(key),candidate={...o,[key]:numeric?Math.max(key==='width'||key==='height'?1:0,Number($(id).value)||0):$(id).value};if(numeric&&(!inside(candidate)||state.objects.some(v=>v.id!==o.id&&overlaps(candidate,v)))){$(id).value=previous;$('status').textContent='Alteração bloqueada: o objeto sairia do mapa ou ocuparia uma casa já utilizada.';return}o[key]=candidate[key];draw();renderList()}})}
- draw();renderList();$('status').textContent=o?'Selecionado: '+o.name+' ('+o.x+', '+o.y+').':'Seleção removida.'}
+function select(id){state.selected=id;const o=state.objects.find(v=>v.id===id),box=$('inspector');box.innerHTML='';if(!o)box.innerHTML='<div class="empty">Selecione um elemento no mapa.</div>';else{let html='<label>Nome</label><input id="oName"><div class="pair"><div><label>X</label><input id="oX" type="number"></div><div><label>Y</label><input id="oY" type="number"></div></div>';if(o.kind==='bridge')html+='<div class="pair"><div><label>Largura (casas)</label><input id="oWidth" type="number" min="1" max="100"></div><div><label>Profundidade (casas)</label><input id="oHeight" type="number" min="1" max="100"></div></div>';html+='<label>Notas</label><textarea id="oNotes"></textarea>';box.innerHTML=html;[['oName','name'],['oX','x'],['oY','y'],['oNotes','notes'],...(o.kind==='bridge'?[['oWidth','width'],['oHeight','height']]:[])].forEach(([id,key])=>{$(id).value=o[key]??(key==='width'||key==='height'?2:'');$(id).onchange=()=>{const prev=o[key],numeric=['x','y','width','height'].includes(key),candidate={...o,[key]:numeric?Math.max(1,Number($(id).value)||1):$(id).value};if(numeric&&(!inside(candidate)||state.objects.some(v=>v.id!==o.id&&overlaps(candidate,v)))){$(id).value=prev;$('status').textContent='Alteração bloqueada: área ocupada ou fora do mapa.';return}o[key]=candidate[key];rebuildObjects();renderList()}})}rebuildObjects();renderList()}
 function footprint(o){return{w:o.width||1,h:o.height||1}}
 function overlaps(a,b){const A=footprint(a),B=footprint(b);return a.x<b.x+B.w&&a.x+A.w>b.x&&a.y<b.y+B.h&&a.y+A.h>b.y}
 function inside(o){const z=footprint(o);return o.x>=0&&o.y>=0&&o.x+z.w<=state.width&&o.y+z.h<=state.height}
-function occupied(x,y,exceptId=null){return state.objects.find(o=>o.id!==exceptId&&x>=o.x&&y>=o.y&&x<o.x+(o.width||1)&&y<o.y+(o.height||1))}
-function add(kind,x,y){const o={id:'map-object-'+state.nextId++,kind,name:labels[kind],x,y,width:kind==='bridge'?3:1,height:kind==='bridge'?1:1,notes:''};if(!inside(o)||state.objects.some(v=>overlaps(o,v))){$('status').textContent='Não foi possível posicionar: esta área já está ocupada ou ultrapassa o mapa.';return}state.objects.push(o);select(o.id)}
-function pointer(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-function hit(p){const c=cellAt(p.x,p.y);return [...state.objects].reverse().find(o=>c.x>=o.x&&c.y>=o.y&&c.x<o.x+(o.width||1)&&c.y<o.y+(o.height||1))}
-canvas.addEventListener('pointerdown',e=>{const p=pointer(e),c=cellAt(p.x,p.y);if(e.button===1||e.button===2){state.drag={type:'pan',last:p};viewport.classList.add('panning');canvas.setPointerCapture(e.pointerId);return}if(c.x<0||c.y<0||c.x>=state.width||c.y>=state.height)return;
- if(state.tool==='raw-square'){state.objects=state.objects.filter(o=>!(c.x>=o.x&&c.y>=o.y&&c.x<o.x+(o.width||1)&&c.y<o.y+(o.height||1)));select(null);$('status').textContent='Elementos da casa bruta removidos. O piso quadriculado foi preservado.';return}
- if(state.tool){add(state.tool,c.x,c.y);document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===state.tool));$('status').textContent=labels[state.tool]+' adicionado.';return}
- const o=hit(p);if(o){select(o.id);state.drag={type:'object',id:o.id,last:p,origin:{x:o.x,y:o.y}}}else{state.drag={type:'pan',last:p};viewport.classList.add('panning')}canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=pointer(e),dx=p.x-state.drag.last.x,dy=p.y-state.drag.last.y;if(state.drag.type==='pan'){state.panX+=dx;state.panY+=dy;draw()}else{const c=cellAt(p.x,p.y),o=state.objects.find(v=>v.id===state.drag.id);if(o){const candidate={...o,x:c.x,y:c.y};if(inside(candidate)&&!state.objects.some(v=>v.id!==o.id&&overlaps(candidate,v))){o.x=c.x;o.y=c.y;draw();renderList();$('status').textContent='Elemento movido.'}else{$('status').textContent='Movimento bloqueado: a área está ocupada ou fora do mapa.'}}}state.drag.last=p});
-function endDrag(){state.drag=null;viewport.classList.remove('panning')}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{e.preventDefault();state.scale=Math.max(.35,Math.min(2.5,state.scale*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
-document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));$('status').textContent=state.tool==='raw-square'?'Casa bruta: clique para apagar elementos naquela casa.':'Ferramenta ativa: '+labels[state.tool]+'. Clique numa casa.'});
-$('mapWidth').onchange=$('mapHeight').onchange=()=>{const width=Math.max(4,Math.min(100,Number($('mapWidth').value)||4)),height=Math.max(4,Math.min(100,Number($('mapHeight').value)||4));if(state.objects.some(o=>o.x+(o.width||1)>width||o.y+(o.height||1)>height)){$('mapWidth').value=state.width;$('mapHeight').value=state.height;$('status').textContent='Dimensão não alterada: existem objetos que ficariam fora dos limites.';return}state.width=width;state.height=height;$('mapWidth').value=width;$('mapHeight').value=height;draw()};
-$('zoomIn').onclick=()=>{state.scale=Math.min(2.5,state.scale*1.15);draw()};$('zoomOut').onclick=()=>{state.scale=Math.max(.35,state.scale/1.15);draw()};$('center').onclick=()=>{state.panX=state.panY=0;state.scale=1;draw()};$('toggleGrid').onclick=()=>{state.showGrid=!state.showGrid;$('toggleGrid').textContent='Grade: '+(state.showGrid?'ligada':'desligada');draw()};
+function add(kind,x,y){const o={id:'map-object-'+state.nextId++,kind,name:labels[kind],x,y,width:kind==='bridge'?3:1,height:kind==='bridge'?1:1,notes:''};if(!inside(o)||state.objects.some(v=>overlaps(o,v))){$('status').textContent='Não foi possível posicionar: área ocupada ou fora do mapa.';return}state.objects.push(o);select(o.id);$('status').textContent=labels[kind]+' adicionado.'}
+function getTileHit(clientX,clientY){const r=renderer.domElement.getBoundingClientRect();pointer.x=((clientX-r.left)/r.width)*2-1;pointer.y=-((clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(groundGroup.children,false);const hit=hits.find(h=>h.object.userData.tile);return hit?.object.userData||null}
+function getObjectHit(clientX,clientY){const r=renderer.domElement.getBoundingClientRect();pointer.x=((clientX-r.left)/r.width)*2-1;pointer.y=-((clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(objectGroup.children,true);for(const h of hits){let p=h.object;while(p&&p.parent!==objectGroup)p=p.parent;if(p?.userData.objectId)return state.objects.find(o=>o.id===p.userData.objectId)}return null}
+const dom=renderer.domElement;
+dom.addEventListener('pointerdown',e=>{dom.setPointerCapture(e.pointerId);const pan=e.button===2||e.shiftKey;drag={type:pan?'pan':'orbit',x:e.clientX,y:e.clientY,moved:false};host.classList.add('dragging')});
+dom.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;if(drag.type==='orbit'){yaw-=dx*.008;pitch-=dy*.008;updateCamera()}else{const right=new THREE.Vector3();camera.getWorldDirection(right);right.cross(camera.up).normalize();const up=new THREE.Vector3().crossVectors(camera.up,right).normalize();const scale=distance*.0025;target.addScaledVector(right,-dx*scale);target.addScaledVector(up,dy*scale);updateCamera()}drag.x=e.clientX;drag.y=e.clientY});
+dom.addEventListener('pointerup',e=>{if(!drag)return;const was=drag;drag=null;host.classList.remove('dragging');if(was.moved||was.type==='pan')return;const tile=getTileHit(e.clientX,e.clientY);if(!tile)return;const obj=getObjectHit(e.clientX,e.clientY);if(state.tool==='raw-square'){state.objects=state.objects.filter(o=>!(tile.x>=o.x&&tile.y>=o.y&&tile.x<o.x+(o.width||1)&&tile.y<o.y+(o.height||1)));select(null);$('status').textContent='Objetos removidos da casa. Terreno preservado.'}else if(state.tool)add(state.tool,tile.x,tile.z);else if(obj)select(obj.id);else select(null)});
+dom.addEventListener('pointercancel',()=>{drag=null;host.classList.remove('dragging')});dom.addEventListener('contextmenu',e=>e.preventDefault());
+dom.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(4,Math.min(100,distance*Math.exp(e.deltaY*.001)));updateCamera()},{passive:false});
+function cameraHome(){yaw=-Math.PI/4;pitch=.86;distance=Math.max(state.width,state.height)*1.25;target.set(0,0,0);updateCamera()}
+function serialize(){return{format:'chess-rpg-map',version:3,region:$('region').value,phase:Number($('phase').value)||1,act:Number($('act').value)||1,name:$('mapName').value,width:state.width,height:state.height,coordinateSystem:'three-dimensional-chess-grid',floor:{pattern:'chessboard',primary:$('floorA').value,secondary:$('floorB').value},lighting:{direction:'top',color:$('lightColor').value,angleDegrees:Number($('lightAngle').value),strengthPercent:Number($('lightStrength').value),shader:$('lightShader').value},camera:{projection:'perspective-3d',freeOrbit:true},objects:state.objects}}
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chessrpg-'+$('region').value.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-fase-'+$('phase').value+'-ato-'+$('act').value+'.json';a.click();URL.revokeObjectURL(url);$('saveStatus').textContent='JSON 3D exportado com '+state.objects.length+' elemento(s).'};
+$('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(d.format!=='chess-rpg-map'||!Array.isArray(d.objects))throw Error('Formato incompatível');const width=Math.max(4,Number(d.width)||18),height=Math.max(4,Number(d.height)||14),incoming=d.objects.map(o=>o?.kind==='road-dark'?{...o,kind:'road'}:o?.kind==='road-light'?{...o,kind:'road'}:o);if(incoming.some(o=>!o||!labels[o.kind]||!Number.isInteger(o.x)||!Number.isInteger(o.y)||o.x<0||o.y<0||o.x+(o.width||1)>width||o.y+(o.height||1)>height))throw Error('Há objetos inválidos ou fora do mapa.');for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++)if(overlaps(incoming[i],incoming[j]))throw Error('O mapa contém objetos sobrepostos.');state.width=width;state.height=height;state.objects=incoming;state.nextId=state.objects.length+1;$('region').value=d.region||'';$('phase').value=d.phase||1;$('act').value=d.act||1;$('mapName').value=d.name||'';$('mapWidth').value=width;$('mapHeight').value=height;if(d.floor){$('floorA').value=d.floor.primary||'#17191f';$('floorB').value=d.floor.secondary||'#e7e5dc'}if(d.lighting){$('lightColor').value=d.lighting.color||'#ffe3ad';$('lightAngle').value=d.lighting.angleDegrees??315;$('lightStrength').value=d.lighting.strengthPercent??65;$('lightShader').value=d.lighting.shader||'soft'}$('angleValue').textContent=$('lightAngle').value+'°';$('strengthValue').textContent=$('lightStrength').value+'%';buildGround();select(null);cameraHome();$('saveStatus').textContent='JSON importado e convertido para visualização 3D.'}catch(err){$('saveStatus').textContent='Falha ao importar: '+err.message}e.target.value=''};
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));$('status').textContent=state.tool==='raw-square'?'Casa bruta: clique numa casa para apagar objetos.':'Ferramenta ativa: '+labels[state.tool]+'. Clique numa casa.'});
+$('mapWidth').onchange=$('mapHeight').onchange=()=>{const w=Math.max(4,Math.min(100,Number($('mapWidth').value)||4)),h=Math.max(4,Math.min(100,Number($('mapHeight').value)||4));if(state.objects.some(o=>o.x+(o.width||1)>w||o.y+(o.height||1)>h)){$('mapWidth').value=state.width;$('mapHeight').value=state.height;$('status').textContent='Dimensão não alterada: objetos ficariam fora do mapa.';return}state.width=w;state.height=h;buildGround();rebuildObjects();cameraHome();$('mapWidth').value=w;$('mapHeight').value=h};
+$('cameraReset').onclick=cameraHome;$('toggleGrid').onclick=()=>{state.showGrid=!state.showGrid;groundGroup.children.forEach(m=>{if(m.userData.tile)m.visible=state.showGrid});$('toggleGrid').textContent='Grade: '+(state.showGrid?'ligada':'desligada')};
 $('deleteSelected').onclick=()=>{state.objects=state.objects.filter(o=>o.id!==state.selected);select(null)};
-['floorA','floorB','lightColor','lightStrength','lightShader'].forEach(id=>$(id).addEventListener('input',draw));$('lightAngle').oninput=()=>{$('angleValue').textContent=$('lightAngle').value+'°';draw()};$('lightStrength').oninput=()=>{$('strengthValue').textContent=$('lightStrength').value+'%';draw()};
-function serialize(){return{format:'chess-rpg-map',version:2,region:$('region').value,phase:Number($('phase').value)||1,act:Number($('act').value)||1,name:$('mapName').value,width:state.width,height:state.height,coordinateSystem:'top-down-orthographic-chess-grid',floor:{pattern:'chessboard',primary:$('floorA').value,secondary:$('floorB').value},lighting:{direction:'top',color:$('lightColor').value,angleDegrees:Number($('lightAngle').value),strengthPercent:Number($('lightStrength').value),shader:$('lightShader').value},camera:{projection:'orthographic-top-down',pannable:true},objects:state.objects}}
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chessrpg-'+$('region').value.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-fase-'+$('phase').value+'-ato-'+$('act').value+'.json';a.click();URL.revokeObjectURL(url);$('saveStatus').textContent='JSON exportado com '+state.objects.length+' elemento(s).'};
-$('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='chess-rpg-map'||!Array.isArray(d.objects))throw Error('Formato incompatível');$('region').value=d.region||'';$('phase').value=d.phase||1;$('act').value=d.act||1;$('mapName').value=d.name||'';state.width=d.width||18;state.height=d.height||14;$('mapWidth').value=state.width;$('mapHeight').value=state.height;const incoming=d.objects.map(o=>{if(o&&o.kind==='road-dark')return{...o,kind:'road',roadTone:'dark'};if(o&&o.kind==='road-light')return{...o,kind:'road',roadTone:'light'};return o});if(incoming.some(o=>!o||!labels[o.kind]||!Number.isInteger(o.x)||!Number.isInteger(o.y)||!inside({...o,width:o.width||1,height:o.height||1})))throw Error('Há objetos inválidos ou fora dos limites do mapa.');for(let i=0;i<incoming.length;i++)for(let j=i+1;j<incoming.length;j++)if(overlaps(incoming[i],incoming[j]))throw Error('O mapa contém objetos sobrepostos ('+(incoming[i].name||incoming[i].kind)+' e '+(incoming[j].name||incoming[j].kind)+').');state.objects=incoming;state.nextId=state.objects.length+1;if(d.floor){$('floorA').value=d.floor.primary||'#17191f';$('floorB').value=d.floor.secondary||'#e7e5dc'}if(d.lighting){$('lightColor').value=d.lighting.color||'#ffe3ad';$('lightAngle').value=d.lighting.angleDegrees??315;$('lightStrength').value=d.lighting.strengthPercent??35;$('lightShader').value=d.lighting.shader||'soft'}$('angleValue').textContent=$('lightAngle').value+'°';$('strengthValue').textContent=$('lightStrength').value+'%';select(null);$('saveStatus').textContent='JSON importado com sucesso.'}catch(err){$('saveStatus').textContent='Falha ao importar: '+err.message}e.target.value=''};
-window.addEventListener('resize',resize);resize();
+['floorA','floorB'].forEach(id=>$(id).addEventListener('input',buildGround));
+$('lightColor').oninput=()=>{sun.color.set($('lightColor').value);render()};$('lightAngle').oninput=()=>{const a=Number($('lightAngle').value)*Math.PI/180;sun.position.set(Math.cos(a)*18,20,Math.sin(a)*18);$('angleValue').textContent=$('lightAngle').value+'°'};$('lightStrength').oninput=()=>{sun.intensity=Number($('lightStrength').value)/65*2.1;$('strengthValue').textContent=$('lightStrength').value+'%'};$('lightShader').onchange=()=>{sun.castShadow=$('lightShader').value!=='ambient';sun.shadow.bias=-.0003};
+buildGround();cameraHome();select(null);
 })();
 </script></body></html>
