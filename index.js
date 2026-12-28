@@ -447,23 +447,40 @@ function handleLiveTile(x,y){
   if(!validForward&&!validDouble&&!validCapture){document.querySelector("#battle-instruction").textContent="Movimento inválido para um peão.";return}
   const steps=Math.abs(dy);
   gameState.busy=true;gameState.turn="enemy";
-  document.querySelector("#battle-instruction").textContent="Movendo... "+(steps*chosenUnit.p.speedSeconds)+" segundos.";
   const from={...chosenUnit};chosenUnit=null;
-  setTimeout(()=>{
-    if(validCapture){
-      gameState.board[y][x]=null;
-      const source=from.p.source;source.xp+=phase1Config.rewards.xp;
-      if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
-      gameState.gcc+=phase1Config.rewards.gcc*from.p.source.reciprocity;
-      document.querySelector("#battle-reward").textContent="Peão inimigo eliminado! +10 GCCs e +10 XP.";
-      gameState.finished=true;gameState.busy=false;renderLiveBoard("Vitória! Todas as peças adversárias foram eliminadas.");
-      document.querySelector("#battle-status").textContent="Vitória";
-      return;
-    }
-    gameState.board[from.y][from.x]=null;gameState.board[y][x]=from.p;
-    renderLiveBoard("Turno do adversário...");
-    setTimeout(enemyTurn,700);
-  },steps*from.p.speedSeconds*1000);
+  const direction=Math.sign(dy);
+  let step=0,currentY=from.y,currentX=from.x;
+  document.querySelector("#battle-instruction").textContent="O peão avançará uma casa a cada "+from.p.speedSeconds+" segundos.";
+  function advanceOneTile(){
+    setTimeout(()=>{
+      step++;
+      const nextY=from.y+direction*step;
+      const nextX=validCapture?x:from.x;
+      gameState.board[currentY][currentX]=null;
+      if(step===steps){
+        if(validCapture){
+          gameState.board[nextY][nextX]=null;
+          const source=from.p.source;source.xp+=phase1Config.rewards.xp;
+          if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
+          gameState.gcc+=phase1Config.rewards.gcc*source.reciprocity;
+          document.querySelector("#battle-reward").textContent="Peão inimigo eliminado! +"+(phase1Config.rewards.gcc*source.reciprocity)+" GCCs e +10 XP.";
+          gameState.finished=true;gameState.busy=false;
+          renderLiveBoard("Vitória! Todas as peças adversárias foram eliminadas.");
+          document.querySelector("#battle-status").textContent="Vitória";
+          return;
+        }
+        gameState.board[nextY][nextX]=from.p;
+        renderLiveBoard("Turno do adversário...");
+        setTimeout(enemyTurn,700);
+        return;
+      }
+      gameState.board[nextY][nextX]=from.p;
+      currentY=nextY;currentX=nextX;
+      renderLiveBoard("Movimento: casa "+step+" de "+steps+".");
+      advanceOneTile();
+    },from.p.speedSeconds*1000);
+  }
+  advanceOneTile();
 }
 battleContent.addEventListener("click",e=>{const tile=e.target.closest("#live-board [data-x]");if(tile)handleLiveTile(Number(tile.dataset.x),Number(tile.dataset.y))});
 function enemyTurn(){
