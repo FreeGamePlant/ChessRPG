@@ -43,7 +43,6 @@ function createWorldMap() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#000000");
-  scene.fog = new THREE.FogExp2("#000000", 0.0025);
   const camera = new THREE.PerspectiveCamera(43, 1, .1, 120);
   camera.position.set(0, 18, 20);
   camera.lookAt(0, 0, 0);
@@ -89,91 +88,7 @@ function createWorldMap() {
   }
   addMesh(ground, new THREE.BoxGeometry(act1Map.width,.22,act1Map.height), material("#252b35"),0,-.36,0);
 
-  // Checkerboard lake extension: continues the map's exact tile rhythm far beyond its edges.
-  // Instancing keeps the large surrounding surface efficient to render.
-  const lakeTileGeometry = new THREE.BoxGeometry(.99,.075,.99);
-  const lakeTileMaterial = new THREE.MeshStandardMaterial({
-    color: "#ffffff", roughness: .32, metalness: .22,
-    emissive: "#071521", emissiveIntensity: .08
-  });
-  const lakeRadius = 72;
-  const lakeCount = (lakeRadius * 2) * (lakeRadius * 2) - act1Map.width * act1Map.height;
-  const endlessLake = new THREE.InstancedMesh(lakeTileGeometry, lakeTileMaterial, lakeCount);
-  endlessLake.receiveShadow = true;
-  const lakeDummy = new THREE.Object3D();
-  const lightTile = new THREE.Color("#328fc0");
-  const darkTile = new THREE.Color("#12466f");
-  let lakeIndex = 0;
-  for (let gz = -lakeRadius; gz < lakeRadius; gz++) {
-    for (let gx = -lakeRadius; gx < lakeRadius; gx++) {
-      const mapX = gx + act1Map.width / 2;
-      const mapY = gz + act1Map.height / 2;
-      const insideMap = mapX >= 0 && mapX < act1Map.width && mapY >= 0 && mapY < act1Map.height;
-      if (insideMap) continue;
-      lakeDummy.position.set(gx + .5, -.49, gz + .5);
-      lakeDummy.updateMatrix();
-      endlessLake.setMatrixAt(lakeIndex, lakeDummy.matrix);
-      endlessLake.setColorAt(lakeIndex, ((mapX + mapY) % 2 === 1) ? darkTile : lightTile);
-      lakeIndex++;
-    }
-  }
-  endlessLake.count = lakeIndex;
-  endlessLake.instanceMatrix.needsUpdate = true;
-  if (endlessLake.instanceColor) endlessLake.instanceColor.needsUpdate = true;
-  scene.add(endlessLake);
-
-  // Tall perimeter fog wall: roughly five tiles beyond the map, over the endless lake.
-  const fogBanks = new THREE.Group();
-  const fogCloudMaterial = new THREE.MeshStandardMaterial({
-    color: "#aebbc5", roughness: 1, transparent: true, opacity: .16,
-    depthWrite: false, emissive: "#52616d", emissiveIntensity: .12
-  });
-  const fogBaseMaterial = new THREE.MeshBasicMaterial({
-    color: "#899aa7", transparent: true, opacity: .075, depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const halfW = act1Map.width / 2 + 5;
-  const halfH = act1Map.height / 2 + 5;
-  function fogWall(x, z, width, rotation = 0) {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, 9), fogBaseMaterial);
-    wall.position.set(x, 4.05, z);
-    wall.rotation.y = rotation;
-    fogBanks.add(wall);
-    // Overlapping low-poly cloud volumes give the wall height and an irregular silhouette.
-    const count = Math.ceil(width / 2.4);
-    for (let i = 0; i <= count; i++) {
-      const along = -width / 2 + width * i / count;
-      for (let layer = 0; layer < 3; layer++) {
-        const cloud = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), fogCloudMaterial);
-        const spread = (layer - 1) * 1.15;
-        if (rotation === 0) cloud.position.set(x + along, 1.4 + (i % 3) * 1.35 + layer * .55, z + spread);
-        else cloud.position.set(x + spread, 1.4 + (i % 3) * 1.35 + layer * .55, z + along);
-        cloud.scale.set(1.7 + (i % 2) * .5, 2.0 + ((i + layer) % 3) * .65, 1.7);
-        fogBanks.add(cloud);
-      }
-    }
-  }
-  fogWall(0, -halfH, halfW * 2, 0);
-  fogWall(0, halfH, halfW * 2, 0);
-  fogWall(-halfW, 0, halfH * 2, Math.PI / 2);
-  fogWall(halfW, 0, halfH * 2, Math.PI / 2);
-  scene.add(fogBanks);
-
-  // Starry sky above the black horizon, kept separate from the map and lake.
-  const starPositions = [];
-  for (let i = 0; i < 520; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 42 + Math.random() * 95;
-    starPositions.push(Math.cos(angle) * radius, 24 + Math.random() * 62, Math.sin(angle) * radius);
-  }
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
-    color: "#dce8ff", size: .42, sizeAttenuation: true, transparent: true, opacity: .88
-  }));
-  scene.add(stars);
-
-  function buildObject(o) {
+  // O exterior do tabuleiro permanece completamente preto; somente o mapa do Ato 1 é renderizado.\n\n  function buildObject(o) {
     const group = new THREE.Group();
     group.position.set(centerX(o.x),0,centerZ(o.y));
     group.userData.mapObject = o;
