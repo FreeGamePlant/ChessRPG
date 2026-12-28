@@ -89,15 +89,37 @@ function createWorldMap() {
   }
   addMesh(ground, new THREE.BoxGeometry(act1Map.width,.22,act1Map.height), material("#252b35"),0,-.36,0);
 
-  // Endless dark lake surrounding the map.
-  const waterMaterial = new THREE.MeshPhysicalMaterial({
-    color: "#102c3a", roughness: .24, metalness: .38,
-    clearcoat: .72, clearcoatRoughness: .2
+  // Checkerboard lake extension: continues the map's exact tile rhythm far beyond its edges.
+  // Instancing keeps the large surrounding surface efficient to render.
+  const lakeTileGeometry = new THREE.BoxGeometry(.99,.075,.99);
+  const lakeTileMaterial = new THREE.MeshStandardMaterial({
+    color: "#ffffff", roughness: .32, metalness: .22,
+    emissive: "#071521", emissiveIntensity: .08
   });
-  const endlessLake = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200), waterMaterial);
-  endlessLake.rotation.x = -Math.PI / 2;
-  endlessLake.position.y = -.505;
+  const lakeRadius = 72;
+  const lakeCount = (lakeRadius * 2) * (lakeRadius * 2) - act1Map.width * act1Map.height;
+  const endlessLake = new THREE.InstancedMesh(lakeTileGeometry, lakeTileMaterial, lakeCount);
   endlessLake.receiveShadow = true;
+  const lakeDummy = new THREE.Object3D();
+  const lightTile = new THREE.Color("#328fc0");
+  const darkTile = new THREE.Color("#12466f");
+  let lakeIndex = 0;
+  for (let gz = -lakeRadius; gz < lakeRadius; gz++) {
+    for (let gx = -lakeRadius; gx < lakeRadius; gx++) {
+      const mapX = gx + act1Map.width / 2;
+      const mapY = gz + act1Map.height / 2;
+      const insideMap = mapX >= 0 && mapX < act1Map.width && mapY >= 0 && mapY < act1Map.height;
+      if (insideMap) continue;
+      lakeDummy.position.set(gx + .5, -.49, gz + .5);
+      lakeDummy.updateMatrix();
+      endlessLake.setMatrixAt(lakeIndex, lakeDummy.matrix);
+      endlessLake.setColorAt(lakeIndex, ((mapX + mapY) % 2 === 1) ? darkTile : lightTile);
+      lakeIndex++;
+    }
+  }
+  endlessLake.count = lakeIndex;
+  endlessLake.instanceMatrix.needsUpdate = true;
+  if (endlessLake.instanceColor) endlessLake.instanceColor.needsUpdate = true;
   scene.add(endlessLake);
 
   // Tall perimeter fog wall: roughly five tiles beyond the map, over the endless lake.
@@ -168,7 +190,7 @@ function createWorldMap() {
       case "lamp":
         add(new THREE.CylinderGeometry(.035,.055,.78,8),wood,0,.39,0);
         add(new THREE.BoxGeometry(.32,.09,.25),wood,0,.79,0);
-        add(new THREE.SphereGeometry(.09,12,10),material("#ffe2a0",.3,{emissive:"#ffbd52",emissiveIntensity:.7}),0,.68,0); break;
+        add(new THREE.SphereGeometry(.09,12,10),material("#ffe2a0",.55,{emissive:"#000000",emissiveIntensity:0}),0,.68,0); break;
       case "locked-gate": {
         const darkWood=material("#493326"),iron=material("#3f4a55",.38,{metalness:.78}),ironEdge=material("#89939b",.32,{metalness:.82});
         // Heavy stone feet and timber pillars frame the barred doorway.
