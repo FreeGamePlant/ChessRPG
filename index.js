@@ -453,9 +453,11 @@ function renderBattle3D(host){
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   let frame=0;const draw=()=>{frame=requestAnimationFrame(draw);renderer.render(scene,camera)};draw();
-  renderer.domElement.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
-  renderer.domElement.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw-=dx*.008;pitch=Math.max(.18,Math.min(1.42,pitch-dy*.008));drag={x:e.clientX,y:e.clientY};update()});
-  renderer.domElement.addEventListener("pointerup",()=>{drag=null});
+  let orbitMoved=false,suppressOrbitClick=false;
+  host.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};orbitMoved=false;host.setPointerCapture(e.pointerId)});
+  host.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)orbitMoved=true;yaw-=dx*.008;pitch=Math.max(.18,Math.min(1.42,pitch-dy*.008));drag={x:e.clientX,y:e.clientY};update()});
+  host.addEventListener("pointerup",()=>{suppressOrbitClick=orbitMoved;drag=null;if(orbitMoved)setTimeout(()=>{suppressOrbitClick=false},0)});
+  host.addEventListener("click",e=>{if(suppressOrbitClick){e.stopPropagation();e.preventDefault()}},true);
   host._battle3dCleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.domElement.remove()};
 }
 
