@@ -447,7 +447,7 @@ function handleLiveTile(x,y){
       gameState.board[y][x]=null;
       const source=from.p.source;source.xp+=phase1Config.rewards.xp;
       if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
-      gameState.gcc+=phase1Config.rewards.gcc;
+      gameState.gcc+=phase1Config.rewards.gcc*from.p.source.reciprocity;
       document.querySelector("#battle-reward").textContent="Peão inimigo eliminado! +10 GCCs e +10 XP.";
       gameState.finished=true;gameState.busy=false;renderLiveBoard("Vitória! Todas as peças adversárias foram eliminadas.");
       document.querySelector("#battle-status").textContent="Vitória";
