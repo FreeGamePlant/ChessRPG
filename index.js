@@ -42,8 +42,8 @@ function createWorldMap() {
   if (!host || !viewport) return null;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#182638");
-  scene.fog = new THREE.Fog("#182638", 24, 58);
+  scene.background = new THREE.Color("#211c20");
+  scene.fog = new THREE.Fog("#28212a", 25, 62);
   const camera = new THREE.PerspectiveCamera(43, 1, .1, 120);
   camera.position.set(0, 18, 20);
   camera.lookAt(0, 0, 0);
@@ -53,18 +53,21 @@ function createWorldMap() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.12;
   host.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xc8dcf4, 0x34303a, 1.25));
-  const sun = new THREE.DirectionalLight(act1Map.lighting.color, 2.1 * act1Map.lighting.strengthPercent / 65);
+  scene.add(new THREE.HemisphereLight(0xffd7a1, 0x29212a, 1.05));
+  const sun = new THREE.DirectionalLight("#ffb66d", 2.35 * act1Map.lighting.strengthPercent / 65);
   const angle = act1Map.lighting.angleDegrees * Math.PI / 180;
   sun.position.set(Math.cos(angle) * 18, 20, Math.sin(angle) * 18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
   sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
-  scene.add(sun, new THREE.AmbientLight(0xffffff, .12));
+  scene.add(sun, new THREE.AmbientLight("#e99a62", .28));
+  const coolFill = new THREE.DirectionalLight("#8da9c9", .38);
+  coolFill.position.set(-12, 9, -10);
+  scene.add(coolFill);
 
   const ground = new THREE.Group();
   const scenery = new THREE.Group();
@@ -104,11 +107,31 @@ function createWorldMap() {
         add(new THREE.CylinderGeometry(.035,.055,.78,8),wood,0,.39,0);
         add(new THREE.BoxGeometry(.32,.09,.25),wood,0,.79,0);
         add(new THREE.SphereGeometry(.09,12,10),material("#ffe2a0",.3,{emissive:"#ffbd52",emissiveIntensity:.7}),0,.68,0); break;
-      case "locked-gate":
-        add(new THREE.BoxGeometry(.9,.12,.13),wood,0,.88,0);
-        add(new THREE.BoxGeometry(.9,.12,.13),wood,0,.13,0);
-        for(let x=-.38;x<=.39;x+=.19) add(new THREE.BoxGeometry(.065,.78,.075),material("#68727d",.55,{metalness:.62}),x,.5,0);
-        add(new THREE.BoxGeometry(.14,.18,.09),gold,0,.48,-.055); break;
+      case "locked-gate": {
+        const darkWood=material("#493326"),iron=material("#3f4a55",.38,{metalness:.78}),ironEdge=material("#89939b",.32,{metalness:.82});
+        // Heavy stone feet and timber pillars frame the barred doorway.
+        for(const x of [-.43,.43]){
+          add(new THREE.BoxGeometry(.22,.2,.24),stone,x,.1,0);
+          add(new THREE.BoxGeometry(.15,.78,.16),wood,x,.55,0);
+          add(new THREE.BoxGeometry(.21,.1,.22),darkWood,x,.96,0);
+          add(new THREE.ConeGeometry(.12,.2,4),gold,x,1.11,0).rotation.y=Math.PI/4;
+        }
+        add(new THREE.BoxGeometry(1,.17,.2),darkWood,0,1.02,0);
+        add(new THREE.BoxGeometry(.96,.09,.16),wood,0,.91,0);
+        add(new THREE.BoxGeometry(.82,.1,.2),darkWood,0,.09,0);
+        for(let x=-.3;x<=.301;x+=.15){
+          add(new THREE.CylinderGeometry(.035,.045,.72,8),iron,x,.49,0);
+          add(new THREE.SphereGeometry(.055,10,8),ironEdge,x,.87,0);
+        }
+        // Reinforced crossbars and a prominent central lock.
+        add(new THREE.BoxGeometry(.72,.075,.12),iron,0,.29,-.025);
+        add(new THREE.BoxGeometry(.72,.075,.12),iron,0,.69,-.025);
+        add(new THREE.BoxGeometry(.2,.24,.1),gold,0,.49,-.105);
+        add(new THREE.TorusGeometry(.065,.018,8,16,Math.PI),ironEdge,0,.64,-.12).rotation.z=Math.PI;
+        add(new THREE.BoxGeometry(.045,.105,.025),material("#2b2420"),0,.48,-.163);
+        add(new THREE.SphereGeometry(.022,8,8),gold,0,.445,-.18);
+        break;
+      }
       default: {
         const colors={"phase-easy":"#6dbb79","phase-medium":"#72a9d7","phase-hard":"#d98243","phase-special":"#b78ce5","phase-sub-boss":"#c58a58","phase-boss":"#d65d5d"};
         const color=colors[o.kind]||"#d5ae42";
@@ -125,7 +148,7 @@ function createWorldMap() {
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let yaw=0, pitch=.78, distance=23, target=new THREE.Vector3(0,0,0), drag=null;
+  let yaw=0, pitch=.78, distance=18.5, target=new THREE.Vector3(0,0,0), drag=null;
   function updateCamera() {
     pitch=Math.max(.25,Math.min(1.35,pitch));
     camera.position.set(target.x+distance*Math.sin(pitch)*Math.sin(yaw),target.y+distance*Math.cos(pitch),target.z+distance*Math.sin(pitch)*Math.cos(yaw));
@@ -177,7 +200,7 @@ function createWorldMap() {
     if(hit)selectPhase(hit.object.userData.phaseObject);
   });
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  canvas.addEventListener("wheel",e=>{e.preventDefault();distance=Math.max(12,Math.min(42,distance*Math.exp(e.deltaY*.001)));updateCamera()},{passive:false});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();distance=Math.max(10,Math.min(36,distance*Math.exp(e.deltaY*.001));updateCamera()},{passive:false});
   close.addEventListener("click",()=>{dialog.hidden=true;selection.textContent="Selecione uma fase no mapa"});
   enter.addEventListener("click",()=>{const o=act1Map.objects.find(item=>item.id===enter.dataset.phaseId);if(o){description.textContent="A fase foi selecionada. O sistema de batalhas e rodadas será conectado nesta etapa.";enter.textContent="Fase selecionada";enter.disabled=true}});
   const onResize=()=>resize();
