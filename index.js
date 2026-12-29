@@ -260,7 +260,7 @@ function createWorldMap() {
   const tutorialArrow=new THREE.Group();tutorialArrow.visible=false;
   const arrowGold=new THREE.MeshStandardMaterial({color:0xffd52e,emissive:0xffb900,emissiveIntensity:1.5,metalness:.25,roughness:.3});
   const arrowShaft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.62,8),arrowGold);arrowShaft.position.y=.48;tutorialArrow.add(arrowShaft);
-  const arrowHead=new THREE.Mesh(new THREE.ConeGeometry(.24,.48,8),arrowGold);arrowHead.position.y=1.02;tutorialArrow.add(arrowHead);
+  const arrowHead=new THREE.Mesh(new THREE.ConeGeometry(.24,.48,8),arrowGold);arrowHead.position.y=1.02;arrowHead.rotation.z=Math.PI;tutorialArrow.add(arrowHead);
   tutorialArrow.position.set(centerX(firstPhase.x),1.5,centerZ(firstPhase.y));scene.add(tutorialArrow);
   window.chessTutorialArrow=(visible)=>{tutorialArrow.visible=Boolean(visible)};
 
