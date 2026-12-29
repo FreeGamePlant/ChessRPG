@@ -21,7 +21,7 @@ export function createChessTutorial(){
     const model=name==="Makemake"?createMakemakeWorldModel(THREE,{scale:.9}):createJokerPawnWorldModel(THREE,{scale:.95});
     scene.add(model);let frame=0;
     const draw=()=>{frame=requestAnimationFrame(draw);model.userData.updateAnimation?.(performance.now()/1000);renderer.render(scene,camera)};draw();
-    portrait._cleanup=()=>{cancelAnimationFrame(frame);renderer.dispose();renderer.domElement.remove()};
+    portrait._cleanup=()=>{cancelAnimationFrame(frame);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()};
   }
   function show(lines,onDone=null){
     queue=lines;index=0;after=onDone;active=true;overlay.hidden=false;render();
