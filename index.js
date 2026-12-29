@@ -445,7 +445,7 @@ function startPhaseOne(){
   closeGamePanels();
   document.querySelector("#phase-dialog").hidden=true;
   battleScreen.hidden=false;
-  gameState.deployed=[];gameState.selectedPiece=null;gameState.finished=false;gameState.busy=false;
+  gameState.deployed=[];gameState.selectedPiece=null;gameState.finished=false;gameState.busy=false;gameState.roundIndex=0;
   tutorial.phaseEntered();
   battleContent.innerHTML='<h3>Escolha seu lado</h3><p>As peças mudarão de cor e suas regras de movimento seguirão o xadrez tradicional.</p><div class="color-choice"><button data-color="white">Jogar de brancas</button><button data-color="black">Jogar de pretas</button></div>';
 }
@@ -454,296 +454,84 @@ battleContent.addEventListener("click",e=>{
   const start=e.target.closest("#begin-battle");if(start){tutorial.beforeBattle(beginBattle);return}
   const tile=e.target.closest("[data-tile]");if(tile)handleBattleTile(Number(tile.dataset.x),Number(tile.dataset.y));
 });
-document.querySelector("#battle-back").addEventListener("click",()=>{activeBattle3DCleanup?.();activeBattle3DCleanup=null;battleScreen.hidden=true;gameState.busy=false});
-function playerRows(){return gameState.color==="white"?[3,4]:[0,1]}
+document.querySelector("#battle-back").addEventListener("click",()=>{clearRoundTimers?.();activeBattle3DCleanup?.();activeBattle3DCleanup=null;battleScreen.hidden=true;gameState.busy=false});
+function playerRows(){return [3,4]}
+function enemyPositionForRound(roundIndex){return phase1Config.rounds[roundIndex].enemies[0]}
+function roundLabel(){return "Rodada "+(gameState.roundIndex+1)+" / 4"}
 function renderDeployment(){
   gameState.board=Array.from({length:5},()=>Array(5).fill(null));
-  const enemy=phase1Config.rounds[0].enemies[0];
+  const enemy=enemyPositionForRound(gameState.roundIndex);
   gameState.board[enemy.y][enemy.x]={id:enemy.id,type:enemy.type,side:"enemy",lives:enemy.lives};
-  battleContent.innerHTML='<h3>Posicione suas peças</h3><p>Selecione uma peça do inventário e depois escolha uma casa da sua metade. É obrigatório posicionar pelo menos uma peça. Dica: fique na linha mais próxima do centro e ao lado do inimigo para tentar capturá-lo.</p><div class="setup-row" id="deployment-pieces"></div><div class="battle-board" id="deployment-board"></div><p id="deployment-count">Peças posicionadas: 0</p><button class="battle-button" id="begin-battle" disabled>Começar batalha</button>';
+  gameState.deployed=[];gameState.selectedPiece=null;gameState.turn="player";gameState.busy=false;gameState.finished=false;chosenUnit=null;
+  battleContent.innerHTML='<div class="battle-round-label">'+roundLabel()+'</div><div class="battle-piece-menu" id="deployment-pieces"></div><div class="battle-board" id="deployment-board"></div><div class="battle-bottom-ui"><span id="deployment-count">Peças posicionadas: 0</span><button class="battle-button" id="begin-battle" disabled>Começar rodada</button></div>';
   renderDeploymentPieces();renderDeploymentBoard();
 }
 function renderDeploymentPieces(){
   const host=document.querySelector("#deployment-pieces");
-  host.innerHTML=gameState.inventory.map(p=>`<button data-deploy="${p.id}" ${gameState.deployed.some(d=>d.id===p.id)?"disabled":""}>${pieceName[p.type]} · Nv. ${p.level}</button>`).join("");
-  host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
+  if(!host)return;
+  host.innerHTML='<strong>Suas peças</strong>'+gameState.inventory.map(p=>'<button class="piece-select '+(gameState.selectedPiece?.id===p.id?"active":"")+'" data-deploy="'+p.id+'" '+(gameState.deployed.some(d=>d.id===p.id)?"disabled":"")+'><span class="piece-select-model" data-menu-model="'+p.type+'"></span><span>'+pieceName[p.type]+' · Nv. '+p.level+'</span><small>Vidas: '+p.lives+'</small></button>').join("");
+  host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b||b.disabled)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
 }
 let activeBattle3DCleanup=null;
 function renderBattle3D(host){
-  activeBattle3DCleanup?.();
-  host._battle3dCleanup?.();
-
-  const scene=new THREE.Scene();
-  scene.background=new THREE.Color("#000000");
-  scene.fog=new THREE.FogExp2(0x10151b,.018);
+  activeBattle3DCleanup?.();host._battle3dCleanup?.();
+  const scene=new THREE.Scene();scene.background=new THREE.Color("#000000");scene.fog=new THREE.FogExp2(0x10151b,.018);
   const camera=new THREE.PerspectiveCamera(48,1,.1,180);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.08;
-  host.prepend(renderer.domElement);
-  renderer.domElement.className="battle-3d-canvas";
-
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  host.prepend(renderer.domElement);renderer.domElement.className="battle-3d-canvas";
   scene.add(new THREE.HemisphereLight(0xc5d2e0,0x30343a,1.45));
-  const key=new THREE.DirectionalLight(0xffd39a,2.65);
-  key.position.set(-7,12,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
-  key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;
-  scene.add(key);
-  const coldFill=new THREE.DirectionalLight(0x8da9c8,.8);coldFill.position.set(8,7,-8);scene.add(coldFill);
-  scene.add(new THREE.AmbientLight(0x9aa7b8,.42));
-
+  const key=new THREE.DirectionalLight(0xffd39a,2.65);key.position.set(-7,12,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;scene.add(key);
+  const coldFill=new THREE.DirectionalLight(0x8da9c8,.8);coldFill.position.set(8,7,-8);scene.add(coldFill);scene.add(new THREE.AmbientLight(0x9aa7b8,.42));
   const environment=new THREE.Group();scene.add(environment);
-  const groundMat=new THREE.MeshStandardMaterial({color:0x666b70,roughness:1});
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);
-  ground.rotation.x=-Math.PI/2;ground.position.y=-.42;ground.receiveShadow=true;environment.add(ground);
-
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x666b70,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.42;ground.receiveShadow=true;environment.add(ground);
   const board=new THREE.Group();scene.add(board);
-  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const tile=new THREE.Mesh(
-      new THREE.BoxGeometry(.98,.16,.98),
-      new THREE.MeshStandardMaterial({color:(x+y)%2?0x526274:0xd8c9a6,roughness:.92})
-    );
-    tile.position.set(x-2,0,y-2);tile.receiveShadow=true;tile.castShadow=true;board.add(tile);
-  }
-  const plinth=new THREE.Mesh(new THREE.BoxGeometry(5.28,.3,5.28),new THREE.MeshStandardMaterial({color:0x302b27,roughness:.9}));
-  plinth.position.y=-.22;plinth.receiveShadow=true;plinth.castShadow=true;board.add(plinth);
-
-  // Montanhas baixas e rochosas formam o anel externo da arena.
-  const rockMat=new THREE.MeshStandardMaterial({color:0x454b51,roughness:1});
-  const rockLight=new THREE.MeshStandardMaterial({color:0x747b80,roughness:1});
-  const mountainSpots=[
-    [-8,-6,1.8],[-5.8,-8.2,1.35],[-1.8,-8.8,1.7],[3.2,-8.4,1.5],[7.4,-6.5,2],
-    [8.5,-2.4,1.55],[8.2,3.2,1.9],[6.4,7.1,1.55],[2.2,8.5,1.7],[-2.8,8.2,1.9],
-    [-7.1,6.3,1.7],[-8.6,1.8,1.45],[-9.5,-2.4,1.2]
-  ];
-  mountainSpots.forEach(([x,z,h],i)=>{
-    const mountain=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.ConeGeometry(.95+((i%3)*.16),h,5),rockMat);
-    base.position.y=h/2-.4;base.rotation.y=i*.37;base.castShadow=true;base.receiveShadow=true;mountain.add(base);
-    const ridge=new THREE.Mesh(new THREE.ConeGeometry(.36,h*.32,5),rockLight);
-    ridge.position.set(.08,h*.58-.4,.04);ridge.rotation.y=i*.37+.4;ridge.castShadow=true;mountain.add(ridge);
-    mountain.position.set(x,-.38,z);environment.add(mountain);
-  });
-
-  // Pequenas casas medievais espalhadas pelo terreno cinzento.
-  const houseWood=new THREE.MeshStandardMaterial({color:0x554235,roughness:1});
-  const houseRoof=new THREE.MeshStandardMaterial({color:0x302b31,roughness:1});
-  const houseStone=new THREE.MeshStandardMaterial({color:0x777b7d,roughness:1});
-  const houseSpots=[[-7.2,-3.7],[-6.6,4.4],[6.8,-4.1],[7.1,4.5],[-3.8,8.1],[4.1,-8.1]];
-  houseSpots.forEach(([x,z],i)=>{
-    const house=new THREE.Group();
-    const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.9,.95),houseWood);body.position.y=.05;body.castShadow=true;body.receiveShadow=true;house.add(body);
-    const roof=new THREE.Mesh(new THREE.ConeGeometry(.92,.72,4),houseRoof);roof.position.y=.86;roof.rotation.y=Math.PI/4;roof.castShadow=true;house.add(roof);
-    const door=new THREE.Mesh(new THREE.BoxGeometry(.2,.48,.035),houseStone);door.position.set(0,-.16,.49);house.add(door);
-    const windowMat=new THREE.MeshStandardMaterial({color:0xd6a85e,emissive:0x5b3511,emissiveIntensity:.45});
-    for(const wx of [-.34,.34]){const win=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.04),windowMat);win.position.set(wx,.18,.49);house.add(win);}
-    house.position.set(x,-.38,z);house.rotation.y=(i%2)*Math.PI/2;environment.add(house);
-  });
-
-  // Neblina baixa e volumétrica contornando a arena, sem encobrir o tabuleiro.
-  const fogGroup=new THREE.Group();scene.add(fogGroup);
-  const fogPuffs=[];
-  const fogMat=new THREE.MeshStandardMaterial({color:0xb7c1ca,transparent:true,opacity:.105,roughness:1,depthWrite:false});
-  const fogShadow=new THREE.MeshStandardMaterial({color:0x65717e,transparent:true,opacity:.13,roughness:1,depthWrite:false});
-  const puffGeo=new THREE.SphereGeometry(1,10,8);
-  const fogRing=[
-    [-5.0,-4.0],[-3.1,-5.2],[0,-5.35],[3.4,-5.0],[5.1,-3.2],[5.35,0],
-    [5.1,3.2],[3.2,5.25],[0,5.4],[-3.4,5.1],[-5.2,3.2],[-5.4,0]
-  ];
-  fogRing.forEach(([x,z],i)=>{
-    for(let layer=0;layer<3;layer++){
-      const puff=new THREE.Mesh(puffGeo,layer===0?fogShadow:fogMat);
-      const angle=(i/ fogRing.length)*Math.PI*2;
-      puff.position.set(x+Math.cos(angle)*layer*.24,-.12+layer*.22,z+Math.sin(angle)*layer*.24);
-      const scale=.75+(i%4)*.16+layer*.12;
-      puff.scale.set(scale,.28+layer*.09,scale*1.15);
-      fogGroup.add(puff);fogPuffs.push({mesh:puff,phase:i*.7+layer*.9,baseX:puff.position.x});
-    }
-  });
-  const fogPositions=[];
-  let fogSeed=43127;
-  const fogRandom=()=>{fogSeed=(fogSeed*16807)%2147483647;return(fogSeed-1)/2147483646};
-  for(let i=0;i<520;i++){
-    const angle=fogRandom()*Math.PI*2;
-    const radius=5.1+fogRandom()*3.2;
-    fogPositions.push(Math.cos(angle)*radius,-.05+fogRandom()*1.15,Math.sin(angle)*radius);
-  }
-  const fogGeometry=new THREE.BufferGeometry();
-  fogGeometry.setAttribute("position",new THREE.Float32BufferAttribute(fogPositions,3));
-  const fogParticles=new THREE.Points(fogGeometry,new THREE.PointsMaterial({color:0xc0cad3,size:.34,transparent:true,opacity:.2,depthWrite:false,sizeAttenuation:true}));
-  fogGroup.add(fogParticles);
-
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){const tile=new THREE.Mesh(new THREE.BoxGeometry(.98,.16,.98),new THREE.MeshStandardMaterial({color:(x+y)%2?0x526274:0xd8c9a6,roughness:.92}));tile.position.set(x-2,0,y-2);tile.receiveShadow=true;tile.castShadow=true;board.add(tile)}
+  const plinth=new THREE.Mesh(new THREE.BoxGeometry(5.28,.3,5.28),new THREE.MeshStandardMaterial({color:0x302b27,roughness:.9}));plinth.position.y=-.22;plinth.receiveShadow=true;plinth.castShadow=true;board.add(plinth);
+  const rockMat=new THREE.MeshStandardMaterial({color:0x454b51,roughness:1}),rockLight=new THREE.MeshStandardMaterial({color:0x747b80,roughness:1});
+  const mountainSpots=[[-8,-6,1.8],[-5.8,-8.2,1.35],[-1.8,-8.8,1.7],[3.2,-8.4,1.5],[7.4,-6.5,2],[8.5,-2.4,1.55],[8.2,3.2,1.9],[6.4,7.1,1.55],[2.2,8.5,1.7],[-2.8,8.2,1.9],[-7.1,6.3,1.7],[-8.6,1.8,1.45],[-9.5,-2.4,1.2]];
+  mountainSpots.forEach(([x,z,h],i)=>{const m=new THREE.Group(),base=new THREE.Mesh(new THREE.ConeGeometry(.95+(i%3)*.16,h,5),rockMat);base.position.y=h/2-.4;base.rotation.y=i*.37;base.castShadow=true;base.receiveShadow=true;m.add(base);const ridge=new THREE.Mesh(new THREE.ConeGeometry(.36,h*.32,5),rockLight);ridge.position.set(.08,h*.58-.4,.04);ridge.rotation.y=i*.37+.4;ridge.castShadow=true;m.add(ridge);m.position.set(x,-.38,z);environment.add(m)});
+  const houseWood=new THREE.MeshStandardMaterial({color:0x554235,roughness:1}),houseRoof=new THREE.MeshStandardMaterial({color:0x302b31,roughness:1}),houseStone=new THREE.MeshStandardMaterial({color:0x777b7d,roughness:1});
+  [[-7.2,-3.7],[-6.6,4.4],[6.8,-4.1],[7.1,4.5],[-3.8,8.1],[4.1,-8.1]].forEach(([x,z],i)=>{const h=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.9,.95),houseWood);body.position.y=.05;body.castShadow=true;body.receiveShadow=true;h.add(body);const roof=new THREE.Mesh(new THREE.ConeGeometry(.92,.72,4),houseRoof);roof.position.y=.86;roof.rotation.y=Math.PI/4;roof.castShadow=true;h.add(roof);const door=new THREE.Mesh(new THREE.BoxGeometry(.2,.48,.035),houseStone);door.position.set(0,-.16,.49);h.add(door);h.position.set(x,-.38,z);h.rotation.y=(i%2)*Math.PI/2;environment.add(h)});
+  const fogGroup=new THREE.Group();scene.add(fogGroup),fogPuffs=[];const fogMat=new THREE.MeshStandardMaterial({color:0xb7c1ca,transparent:true,opacity:.105,roughness:1,depthWrite:false}),puffGeo=new THREE.SphereGeometry(1,10,8);
+  const ring=[[-5,-4],[-3.1,-5.2],[0,-5.35],[3.4,-5],[5.1,-3.2],[5.35,0],[5.1,3.2],[3.2,5.25],[0,5.4],[-3.4,5.1],[-5.2,3.2],[-5.4,0]];
+  ring.forEach(([x,z],i)=>{for(let layer=0;layer<3;layer++){const p=new THREE.Mesh(puffGeo,fogMat);const a=i/ring.length*Math.PI*2;p.position.set(x+Math.cos(a)*layer*.24,-.12+layer*.22,z+Math.sin(a)*layer*.24);const s=.75+(i%4)*.16+layer*.12;p.scale.set(s,.28+layer*.09,s*1.15);fogGroup.add(p);fogPuffs.push({mesh:p,phase:i*.7+layer*.9,baseX:p.position.x})}});
+  const positions=[];let seed=43127;const rnd=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646};for(let i=0;i<420;i++){const a=rnd()*Math.PI*2,r=5.1+rnd()*3.2;positions.push(Math.cos(a)*r,-.05+rnd()*1.15,Math.sin(a)*r)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));fogGroup.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xc0cad3,size:.34,transparent:true,opacity:.2,depthWrite:false,sizeAttenuation:true})));
   const modelTypes={pawn:"pawn",knight:"horse",bishop:"bishop",rook:"rook",queen:"queen"};
-  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const p=gameState.board[y]?.[x];if(!p)continue;
-    const isLight=p.side==="player"?gameState.color==="white":gameState.color!=="white";
-    const model=createStandardChessPieceModel(THREE,modelTypes[p.type]||"pawn",{primaryColor:isLight?0xf0e8d8:0x24262b,accentColor:isLight?0xb9a987:0x090a0d});
-    model.scale.setScalar(.72);model.position.set(x-2,.09,y-2);model.rotation.y=isLight?0:Math.PI;board.add(model);
-  }
-
-  // Os dois companheiros permanecem juntos, na retaguarda do lado do jogador.
-  const playerAtNorth=gameState.color==="black";
-  const companionZ=playerAtNorth?-4.25:4.25;
-  const facing=playerAtNorth?0:Math.PI;
-  const makemake=createMakemakeBattleModel(THREE,{scale:.78,aura:10});
-  makemake.position.set(-1.05,-.37,companionZ);makemake.rotation.y=facing;scene.add(makemake);
-  const joker=createJokerPawnBattleModel(THREE,{scale:.78});
-  joker.position.set(1.05,-.37,companionZ);joker.rotation.y=facing;scene.add(joker);
-
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++){const p=gameState.board[y]?.[x];if(!p)continue;const light=p.side==="player";const model=createStandardChessPieceModel(THREE,modelTypes[p.type]||"pawn",{primaryColor:light?0xf0e8d8:0x24262b,accentColor:light?0xb9a987:0x090a0d});model.scale.setScalar(.72);model.position.set(x-2,.09,y-2);model.rotation.y=light?0:Math.PI;board.add(model)}
+  const playerAtNorth=false,companionZ=4.25,facing=Math.PI;
+  const makemake=createMakemakeBattleModel(THREE,{scale:.78,aura:10});makemake.position.set(-1.05,-.37,companionZ);makemake.rotation.y=facing;scene.add(makemake);
+  const joker=createJokerPawnBattleModel(THREE,{scale:.78});joker.position.set(1.05,-.37,companionZ);joker.rotation.y=facing;scene.add(joker);
   let yaw=.12,pitch=.68,distance=13.8,drag=null;
-  const update=()=>{
-    pitch=Math.max(.22,Math.min(1.35,pitch));
-    camera.position.set(distance*Math.sin(pitch)*Math.sin(yaw),distance*Math.cos(pitch)+1.0,distance*Math.sin(pitch)*Math.cos(yaw));
-    camera.lookAt(0,.05,0);
-  };
-  update();
+  const update=()=>{pitch=Math.max(.22,Math.min(1.35,pitch));camera.position.set(distance*Math.sin(pitch)*Math.sin(yaw),distance*Math.cos(pitch)+1,distance*Math.sin(pitch)*Math.cos(yaw));camera.lookAt(0,.05,0)};update();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
-  const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  let frame=0;
-  const draw=()=>{
-    frame=requestAnimationFrame(draw);
-    const t=performance.now()/1000;
-    makemake.traverse(object=>object.userData.updateAnimation?.(t,10));
-    joker.traverse(object=>object.userData.updateAnimation?.(t));
-    fogPuffs.forEach(({mesh,phase,baseX})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x=baseX+Math.sin(t*.18+phase)*.12});
-    fogParticles.rotation.y=Math.sin(t*.08)*.025;
-    renderer.render(scene,camera);
-  };
-  draw();
-
-  let orbitMoved=false,suppressOrbitClick=false;
-  const onPointerDown=e=>{drag={x:e.clientX,y:e.clientY};orbitMoved=false};
-  const onPointerMove=e=>{
-    if(!drag)return;
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(Math.abs(dx)+Math.abs(dy)>3)orbitMoved=true;
-    yaw-=dx*.006;pitch-=dy*.006;drag={x:e.clientX,y:e.clientY};update();
-  };
-  const onPointerUp=()=>{suppressOrbitClick=orbitMoved;drag=null;if(orbitMoved)setTimeout(()=>{suppressOrbitClick=false},0)};
-  const onClick=e=>{if(suppressOrbitClick){e.stopPropagation();e.preventDefault()}};
-  const onWheel=e=>{e.preventDefault();distance=Math.max(9,Math.min(21,distance+e.deltaY*.012));update()};
-  host.addEventListener("pointerdown",onPointerDown);
-  host.addEventListener("pointermove",onPointerMove);
-  host.addEventListener("pointerup",onPointerUp);
-  host.addEventListener("pointerleave",onPointerUp);
-  host.addEventListener("click",onClick,true);
-  host.addEventListener("wheel",onWheel,{passive:false});
-  host._battle3dCleanup=()=>{
-    cancelAnimationFrame(frame);observer.disconnect();
-    host.removeEventListener("pointerdown",onPointerDown);
-    host.removeEventListener("pointermove",onPointerMove);
-    host.removeEventListener("pointerup",onPointerUp);
-    host.removeEventListener("pointerleave",onPointerUp);
-    host.removeEventListener("click",onClick,true);
-    host.removeEventListener("wheel",onWheel);
-    renderer.dispose();renderer.domElement.remove();
-  };
+  const observer=new ResizeObserver(resize);observer.observe(host);resize();let frame=0;
+  const draw=()=>{frame=requestAnimationFrame(draw);const t=performance.now()/1000;makemake.traverse(o=>o.userData.updateAnimation?.(t,10));joker.traverse(o=>o.userData.updateAnimation?.(t));fogPuffs.forEach(({mesh,phase,baseX})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x=baseX+Math.sin(t*.18+phase)*.12});renderer.render(scene,camera)};draw();
+  let moved=false,suppress=false;const down=e=>{drag={x:e.clientX,y:e.clientY};moved=false},move=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;yaw-=dx*.006;pitch-=dy*.006;drag={x:e.clientX,y:e.clientY};update()},up=()=>{suppress=moved;drag=null;if(moved)setTimeout(()=>suppress=false,0)},click=e=>{if(suppress){e.stopPropagation();e.preventDefault()}},wheel=e=>{e.preventDefault();distance=Math.max(9,Math.min(21,distance+e.deltaY*.012));update()};
+  host.addEventListener("pointerdown",down);host.addEventListener("pointermove",move);host.addEventListener("pointerup",up);host.addEventListener("pointerleave",up);host.addEventListener("click",click,true);host.addEventListener("wheel",wheel,{passive:false});
+  host._battle3dCleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();host.removeEventListener("pointerdown",down);host.removeEventListener("pointermove",move);host.removeEventListener("pointerup",up);host.removeEventListener("pointerleave",up);host.removeEventListener("click",click,true);host.removeEventListener("wheel",wheel);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()};
   activeBattle3DCleanup=host._battle3dCleanup;
 }
-
-function renderDeploymentBoard(){
-  const host=document.querySelector("#deployment-board");if(!host)return;
-  host.innerHTML="";
-  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");
-    if(playerRows().includes(y))cell.classList.add("player-zone");
-    cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;host.appendChild(cell);
-  }
-  renderBattle3D(host);
-  document.querySelector("#deployment-count").textContent="Peças posicionadas: "+gameState.deployed.length;
-  document.querySelector("#begin-battle").disabled=gameState.deployed.length<1;
-}
-function handleBattleTile(x,y){
-  if(gameState.finished||gameState.busy)return;
-  if(!document.querySelector("#deployment-board"))return;
-  if(!gameState.selectedPiece){battleStatus.textContent="Selecione primeiro uma peça do inventário.";return}
-  if(!playerRows().includes(y)||gameState.board[y][x]){battleStatus.textContent="Escolha uma casa livre na sua metade.";return}
-  const p=gameState.selectedPiece;
-  gameState.board[y][x]={id:p.id,type:p.type,side:"player",lives:p.lives,source:p};
-  gameState.deployed.push(p);gameState.selectedPiece=null;
-  renderDeploymentPieces();renderDeploymentBoard();
-}
-function beginBattle(){
-  if(!gameState.deployed.length)return;
-  gameState.turn="player";
-  renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");
-}
-function renderLiveBoard(message){
-  battleContent.innerHTML='<h3>Rodada 1</h3><p id="battle-instruction">'+message+'</p><div class="battle-board" id="live-board"></div><p id="battle-reward"></p>';
-  const host=document.querySelector("#live-board");
-  for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.x=x;cell.dataset.y=y;host.appendChild(cell);
-  }
-  renderBattle3D(host);
-}
-let chosenUnit=null;
-function handleLiveTile(x,y){
-  const p=gameState.board[y][x];
-  if(gameState.turn!=="player"||gameState.busy||gameState.finished)return;
-  if(p?.side==="player"){chosenUnit={x,y,p};document.querySelector("#battle-instruction").textContent="Peão selecionado. Escolha uma casa válida.";return}
-  if(!chosenUnit)return;
-  const dx=x-chosenUnit.x,forward=gameState.color==="white"?-1:1,dy=y-chosenUnit.y;
-  const target=gameState.board[y][x];
-  const validForward=dx===0&&dy===forward&&!target;
-  const validDouble=dx===0&&dy===2*forward&&!target&&chosenUnit.y===(gameState.color==="white"?4:0)&&!gameState.board[chosenUnit.y+forward][x];
-  const validCapture=Math.abs(dx)===1&&dy===forward&&target?.side==="enemy";
-  if(!validForward&&!validDouble&&!validCapture){document.querySelector("#battle-instruction").textContent="Movimento inválido para um peão.";return}
-  const steps=Math.abs(dy);
-  gameState.busy=true;gameState.turn="enemy";
-  const from={...chosenUnit};chosenUnit=null;
-  const direction=Math.sign(dy);
-  let step=0,currentY=from.y,currentX=from.x;
-  document.querySelector("#battle-instruction").textContent="O peão avançará uma casa a cada "+from.p.speedSeconds+" segundos.";
-  function advanceOneTile(){
-    setTimeout(()=>{
-      step++;
-      const nextY=from.y+direction*step;
-      const nextX=validCapture?x:from.x;
-      gameState.board[currentY][currentX]=null;
-      if(step===steps){
-        if(validCapture){
-          gameState.board[nextY][nextX]=from.p;
-          const source=from.p.source;source.xp+=phase1Config.rewards.xp;
-          if(source.xp>=100){source.level++;source.xp-=100;source.masteryPoints++}
-          gameState.gcc+=phase1Config.rewards.gcc*source.reciprocity;
-          const rewardText="Peão inimigo eliminado! +"+(phase1Config.rewards.gcc*source.reciprocity)+" GCCs e +10 XP.";
-          gameState.finished=true;gameState.busy=false;
-          gameState.jumpingId=from.p.id;renderLiveBoard("Vitória! Todas as peças adversárias foram eliminadas.");gameState.jumpingId=null;
-          document.querySelector("#battle-reward").textContent=rewardText;
-          document.querySelector("#battle-status").textContent="Vitória";
-          return;
-        }
-        gameState.board[nextY][nextX]=from.p;
-        gameState.jumpingId=from.p.id;renderLiveBoard("Turno do adversário...");gameState.jumpingId=null;
-        setTimeout(enemyTurn,10000);
-        return;
-      }
-      gameState.board[nextY][nextX]=from.p;
-      currentY=nextY;currentX=nextX;
-      gameState.jumpingId=from.p.id;renderLiveBoard("Movimento: casa "+step+" de "+steps+".");gameState.jumpingId=null;
-      advanceOneTile();
-    },from.p.speedSeconds*1000);
-  }
-  advanceOneTile();
-}
+function renderDeploymentBoard(){const host=document.querySelector("#deployment-board");if(!host)return;host.innerHTML="";for(let y=0;y<5;y++)for(let x=0;x<5;x++){const cell=document.createElement("button");cell.className="battle-tile "+((x+y)%2?"dark":"");cell.dataset.tile="1";cell.dataset.x=x;cell.dataset.y=y;host.appendChild(cell)}renderBattle3D(host);updateDeploymentUI()}
+function updateDeploymentUI(){const count=document.querySelector("#deployment-count"),start=document.querySelector("#begin-battle");if(count)count.textContent="Peças posicionadas: "+gameState.deployed.length;if(start)start.disabled<escape>=</escape>gameState.deployed.length<1}
+function handleBattleTile(x,y){if(gameState.finished||gameState.busy||!document.querySelector("#deployment-board"))return;if(y===2){battleStatus.textContent="A linha central (a3–e3) é proibida.";return}if(!playerRows().includes(y)||gameState.board[y][x]){battleStatus.textContent="Escolha uma casa livre do seu lado, fora da linha central.";return}if(!gameState.selectedPiece){battleStatus.textContent="Selecione uma peça no menu lateral.";return}const p=gameState.selectedPiece;gameState.board[y][x]={id:p.id,type:p.type,side:"player",lives:p.lives,source:p,hasMoved:false};gameState.deployed.push(p);gameState.selectedPiece=null;renderDeploymentPieces();renderDeploymentBoard()}
+function beginBattle(){if(!gameState.deployed.length)return;gameState.turn="player";gameState.roundStartedAt=Date.now();gameState.roundDeadline=gameState.roundStartedAt+phase1Config.rules.roundTimeSeconds*1000;renderLiveBoard("Sua vez: selecione uma peça e escolha o destino.");startRoundClock()}
+let chosenUnit=null,roundClock=null,roundAdvanceTimer=null;
+function clearRoundTimers(){clearInterval(roundClock);clearTimeout(roundAdvanceTimer);roundClock=null;roundAdvanceTimer=null}
+function renderLiveBoard(message){activeBattle3DCleanup?.();battleContent.innerHTML='<div class="battle-round-label">'+roundLabel()+'</div><div class="battle-board" id="live-board"></div><aside class="battle-piece-menu live-menu"><strong>Suas peças</strong>'+gameState.deployed.map(p=>'<div class="piece-select compact"><span>'+pieceName[p.type]+'</span><small>Vidas: '+p.lives+'</small></div>').join("")+'</aside><p id="battle-instruction">'+message+'</p><div class="battle-bottom-ui"><span id="round-clock">Tempo: 02:00</span><span id="battle-reward"></span></div>';
+const host=document.querySelector("#live-board");for(let y=0;y<5;y++)for(let x=0;x<5;x++){const c=document.createElement("button");c.className="battle-tile";c.dataset.x=x;c.dataset.y=y;host.appendChild(c)}renderBattle3D(host)}
+function legalPawnMoves(x,y,side){const p=gameState.board[y]?.[x];if(!p||p.side!==side)return[];const forward=side==="player"?-1:1, moves=[];const oneY=y+forward;if(oneY>=0&&oneY<5&&!gameState.board[oneY][x]){moves.push({x,y:oneY});const start=side==="player"?4:0,twoY=y+2*forward;if(y===start&&!p.hasMoved&&twoY>=0&&twoY<5&&!gameState.board[twoY][x])moves.push({x,y:twoY})}for(const dx of [-1,1]){const tx=x+dx,ty=y+forward;if(tx>=0&&tx<5&&ty>=0&&ty<5&&gameState.board[ty][tx]?.side!==side&&gameState.board[ty][tx])moves.push({x:tx,y:ty,capture:true})}return moves}
+function hasAnyMoves(side){for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(gameState.board[y][x]?.side===side&&legalPawnMoves(x,y,side).length)return true;return false}
+function updateRoundClock(){const left=Math.max(0,Math.ceil((gameState.roundDeadline-Date.now())/1000));const el=document.querySelector("#round-clock");if(el)el.textContent="Tempo: "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left<=0)triggerGameOver("TIME","O tempo da rodada acabou.")}
+function startRoundClock(){clearInterval(roundClock);roundClock=setInterval(updateRoundClock,250);updateRoundClock()}
+function triggerGameOver(reason,message){if(gameState.finished)return;gameState.finished=true;gameState.busy=false;clearRoundTimers();if(reason==="ELIMINATION"){const unit=gameState.deployed[0];if(unit){unit.lives=Math.max(0,unit.lives-1);const stored=gameState.inventory.find(p=>p.id===unit.id);if(stored)stored.lives=unit.lives}}const overlay=document.createElement("div");overlay.className="battle-result-overlay defeat";overlay.innerHTML='<strong>GAME OVER · '+reason+'</strong><p>'+message+'</p><button id="retry-round">Reiniciar rodada</button>';battleContent.appendChild(overlay);overlay.querySelector("#retry-round").onclick=()=>{overlay.remove();gameState.roundIndex=gameState.roundIndex??0;renderDeployment()}}
+function checkDrowning(){if(!hasAnyMoves("player")||!hasAnyMoves("enemy")){triggerGameOver("DROWNING","Afogamento: pelo menos um lado ficou sem movimentos possíveis.");return true}return false}
+function completeRound(){if(gameState.finished)return;gameState.finished=true;gameState.busy=false;clearRoundTimers();const overlay=document.createElement("div");overlay.className="battle-result-overlay victory";overlay.innerHTML='<strong>VITÓRIA · '+roundLabel()+'</strong><p>O peão adversário foi eliminado!</p>';battleContent.appendChild(overlay);if(gameState.roundIndex===3){gameState.gcc+=phase1Config.rewards.gcc;gameState.inventory.forEach(p=>{if(gameState.deployed.some(d=>d.id===p.id)){p.xp+=phase1Config.rewards.xp;if(p.xp>=100){p.level++;p.xp-=100;p.masteryPoints++}}});overlay.innerHTML='<strong>FASE CONCLUÍDA!</strong><p>Quatro rodadas vencidas! +'+phase1Config.rewards.gcc+' GCCs e +'+phase1Config.rewards.xp+' XP.</p><button id="finish-phase">Concluir</button>';overlay.querySelector("#finish-phase").onclick=()=>{overlay.remove();activeBattle3DCleanup?.();battleScreen.hidden=true;gameState.busy=false;gameState.finished=true;renderInventory()};return}overlay.innerHTML+='<p>Próxima rodada em 5 segundos…</p>';roundAdvanceTimer=setTimeout(()=>{gameState.roundIndex++;renderDeployment()},5000)}
+function handleLiveTile(x,y){if(gameState.turn!=="player"||gameState.busy||gameState.finished)return;const p=gameState.board[y][x];if(p?.side==="player"){chosenUnit={x,y,p};document.querySelector("#battle-instruction").textContent="Peça selecionada. Escolha uma casa válida.";return}if(!chosenUnit)return;const options=legalPawnMoves(chosenUnit.x,chosenUnit.y,"player"),move=options.find(m=>m.x===x&&m.y===y);if(!move){document.querySelector("#battle-instruction").textContent="Movimento inválido para um peão.";return}executePlayerMove(chosenUnit,move)}
+function executePlayerMove(unit,move){gameState.busy=true;gameState.turn="enemy";const {x,y,p}=unit,steps=Math.abs(move.y-y),direction=Math.sign(move.y-y);let step=0;const advance=()=>{setTimeout(()=>{if(gameState.finished)return;step++;const ny=y+direction*step;gameState.board[y+direction*(step-1)][x]=null;if(step===steps){const target=gameState.board[move.y][move.x];if(target?.side==="enemy"){gameState.board[move.y][move.x]=null;gameState.board[move.y][move.x]=p;p.hasMoved=true;completeRound();return}gameState.board[move.y][move.x]=p;p.hasMoved=true;gameState.busy=false;chosenUnit=null;renderLiveBoard("Turno da IA…");if(checkDrowning())return;setTimeout(enemyTurn,350)}else{gameState.board[ny][x]=p;renderLiveBoard("Movimento em andamento…");advance()}},(p.source?.speedSeconds??10)*1000)};advance()}
+function enemyTurn(){if(gameState.finished)return;const enemies=[];for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(gameState.board[y][x]?.side==="enemy")enemies.push({x,y,p:gameState.board[y][x]});if(!enemies.length){completeRound();return}const enemy=enemies[0],moves=legalPawnMoves(enemy.x,enemy.y,"enemy");if(!moves.length){triggerGameOver("DROWNING","A IA ficou sem movimentos possíveis.");return}const capture=moves.find(m=>gameState.board[m.y][m.x]?.side==="player");let move=capture||moves.find(m=>!m.capture)||moves[0];if(!move){triggerGameOver("DROWNING","A IA ficou sem movimentos possíveis.");return}const target=gameState.board[move.y][move.x];gameState.board[enemy.y][enemy.x]=null;if(target?.side==="player"){gameState.deployed=gameState.deployed.filter(p=>p.id!==target.id);const stored=gameState.inventory.find(p=>p.id===target.id);if(stored){stored.lives=Math.max(0,stored.lives-1);target.source.lives=stored.lives}if(stored?.lives<=0){triggerGameOver("ELIMINATION","Sua peça perdeu sua última vida.");return}gameState.board[move.y][move.x]=enemy;triggerGameOver("ELIMINATION","Sua peça foi eliminada. Uma vida foi perdida.");return}gameState.board[move.y][move.x]=enemy;enemy.p.hasMoved=true;gameState.turn="player";gameState.busy=false;renderLiveBoard("Sua vez: selecione uma peça e escolha o destino.");if(checkDrowning())return}
 battleContent.addEventListener("click",e=>{const tile=e.target.closest("#live-board [data-x]");if(tile)handleLiveTile(Number(tile.dataset.x),Number(tile.dataset.y))});
-function enemyTurn(){
-  if(gameState.finished)return;
-  let enemy=null,player=null;
-  for(let y=0;y<5;y++)for(let x=0;x<5;x++){const p=gameState.board[y][x];if(p?.side==="enemy")enemy={x,y,p};if(p?.side==="player")player={x,y,p}}
-  if(!enemy||!player){gameState.finished=true;return}
-  const forward=gameState.color==="white"?1:-1;
-  if(Math.abs(player.x-enemy.x)===1&&player.y-enemy.y===forward){
-    gameState.board[player.y][player.x]=null;gameState.finished=true;gameState.busy=false;
-    renderLiveBoard("Sua peça foi capturada. Fim da batalha.");document.querySelector("#battle-status").textContent="Derrota";return;
-  }
-  const ny=enemy.y+forward;
-  if(ny>=0&&ny<5&&!gameState.board[ny][enemy.x]){gameState.board[enemy.y][enemy.x]=null;gameState.board[ny][enemy.x]=enemy.p}
-  gameState.turn="player";gameState.busy=false;gameState.jumpingId=enemy.p.id;renderLiveBoard("Sua vez: selecione seu peão e depois a casa de destino.");gameState.jumpingId=null;
-}
 
 document.addEventListener("click", event => {
   const button=event.target.closest("button[data-action]");
