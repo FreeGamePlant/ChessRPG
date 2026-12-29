@@ -469,8 +469,8 @@ function renderDeployment(){
 function renderDeploymentPieces(){
   const host=document.querySelector("#deployment-pieces");
   if(!host)return;
-  host.innerHTML='<strong>Suas peças</strong>'+gameState.inventory.filter(p=>p.lives>0).map(p=>'<button class="piece-select '+(gameState.selectedPiece?.id===p.id?"active":"")+'" data-deploy="'+p.id+'" '+(gameState.deployed.some(d=>d.id===p.id)?"disabled":"")+'><span class="piece-select-model" data-menu-model="'+p.type+'"></span><span>'+pieceName[p.type]+' · Nv. '+p.level+'</span><small>Vidas: '+p.lives+'</small></button>').join("");
-  host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b||b.disabled)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};
+  host.innerHTML='<strong>Suas peças</strong>'+gameState.inventory.filter(p=>p.lives>0).map(p=>'<button class="piece-select '+(gameState.selectedPiece?.id===p.id?"active":"")+'" data-deploy="'+p.id+'" '+(gameState.deployed.some(d=>d.id===p.id)?"disabled":"")+'><span class="piece-select-model" data-model-preview="'+p.type+'"></span><span>'+pieceName[p.type]+' · Nv. '+p.level+'</span><small>Vidas: '+p.lives+'</small></button>').join("");
+  host.onclick=e=>{const b=e.target.closest("[data-deploy]");if(!b||b.disabled)return;gameState.selectedPiece=gameState.inventory.find(p=>p.id===b.dataset.deploy);renderDeploymentPieces()};mountArsenalPreviews(host);
 }
 let activeBattle3DCleanup=null;
 function renderBattle3D(host){
