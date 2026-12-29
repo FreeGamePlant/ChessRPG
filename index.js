@@ -553,8 +553,8 @@ function renderBattle3D(host){
   const draw=()=>{
     frame=requestAnimationFrame(draw);
     const t=performance.now()/1000;
-    makemake.userData.updateAnimation?.(t,10);
-    joker.userData.updateAnimation?.(t);
+    makemake.traverse(object=>object.userData.updateAnimation?.(t,10));
+    joker.traverse(object=>object.userData.updateAnimation?.(t));
     fogPuffs.forEach(({mesh,phase})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x+=Math.sin(t*.18+phase)*.0008});
     fogParticles.rotation.y=Math.sin(t*.08)*.025;
     renderer.render(scene,camera);
