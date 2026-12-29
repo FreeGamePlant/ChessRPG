@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { act1Map, phase1Config } from "./data/regions/the-glommy-fog/acts/act1/index.js";
 import { createStandardChessPieceModel } from "./data/models/standardChessPiece.js";
+import { createMakemakeBattleModel } from "./data/characters/makemake.js";
+import { createJokerPawnBattleModel } from "./data/characters/jokerPawn.js";
 import { createChessTutorial } from "./data/tutorial.js";
 
 const panels = {
@@ -417,22 +419,110 @@ let activeBattle3DCleanup=null;
 function renderBattle3D(host){
   activeBattle3DCleanup?.();
   host._battle3dCleanup?.();
-  const scene=new THREE.Scene();scene.background=new THREE.Color("#101722");
-  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color("#000000");
+  scene.fog=new THREE.FogExp2(0x10151b,.018);
+  const camera=new THREE.PerspectiveCamera(48,1,.1,180);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  host.prepend(renderer.domElement);
   renderer.domElement.className="battle-3d-canvas";
-  scene.add(new THREE.HemisphereLight(0xffe6c4,0x30384a,2));
-  const key=new THREE.DirectionalLight(0xffd39a,3);key.position.set(-5,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
-  scene.add(new THREE.AmbientLight(0x8da8ce,.55));
+
+  scene.add(new THREE.HemisphereLight(0xc5d2e0,0x30343a,1.45));
+  const key=new THREE.DirectionalLight(0xffd39a,2.65);
+  key.position.set(-7,12,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+  key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;
+  scene.add(key);
+  const coldFill=new THREE.DirectionalLight(0x8da9c8,.8);coldFill.position.set(8,7,-8);scene.add(coldFill);
+  scene.add(new THREE.AmbientLight(0x9aa7b8,.42));
+
+  const environment=new THREE.Group();scene.add(environment);
+  const groundMat=new THREE.MeshStandardMaterial({color:0x666b70,roughness:1});
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.42;ground.receiveShadow=true;environment.add(ground);
+
   const board=new THREE.Group();scene.add(board);
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
-    const tile=new THREE.Mesh(new THREE.BoxGeometry(.98,.16,.98),new THREE.MeshStandardMaterial({color:(x+y)%2?0x526274:0xd8c9a6,roughness:.9}));
-    tile.position.set(x-2,0,y-2);tile.receiveShadow=true;board.add(tile);
+    const tile=new THREE.Mesh(
+      new THREE.BoxGeometry(.98,.16,.98),
+      new THREE.MeshStandardMaterial({color:(x+y)%2?0x526274:0xd8c9a6,roughness:.92})
+    );
+    tile.position.set(x-2,0,y-2);tile.receiveShadow=true;tile.castShadow=true;board.add(tile);
   }
-  const plinth=new THREE.Mesh(new THREE.BoxGeometry(5.2,.28,5.2),new THREE.MeshStandardMaterial({color:0x34291e,roughness:.85}));
-  plinth.position.y=-.2;plinth.receiveShadow=true;board.add(plinth);
+  const plinth=new THREE.Mesh(new THREE.BoxGeometry(5.28,.3,5.28),new THREE.MeshStandardMaterial({color:0x302b27,roughness:.9}));
+  plinth.position.y=-.22;plinth.receiveShadow=true;plinth.castShadow=true;board.add(plinth);
+
+  // Montanhas baixas e rochosas formam o anel externo da arena.
+  const rockMat=new THREE.MeshStandardMaterial({color:0x454b51,roughness:1});
+  const rockLight=new THREE.MeshStandardMaterial({color:0x747b80,roughness:1});
+  const mountainSpots=[
+    [-8,-6,1.8],[-5.8,-8.2,1.35],[-1.8,-8.8,1.7],[3.2,-8.4,1.5],[7.4,-6.5,2],
+    [8.5,-2.4,1.55],[8.2,3.2,1.9],[6.4,7.1,1.55],[2.2,8.5,1.7],[-2.8,8.2,1.9],
+    [-7.1,6.3,1.7],[-8.6,1.8,1.45],[-9.5,-2.4,1.2]
+  ];
+  mountainSpots.forEach(([x,z,h],i)=>{
+    const mountain=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.ConeGeometry(.95+((i%3)*.16),h,5),rockMat);
+    base.position.y=h/2-.4;base.rotation.y=i*.37;base.castShadow=true;base.receiveShadow=true;mountain.add(base);
+    const ridge=new THREE.Mesh(new THREE.ConeGeometry(.36,h*.32,5),rockLight);
+    ridge.position.set(.08,h*.58-.4,.04);ridge.rotation.y=i*.37+.4;ridge.castShadow=true;mountain.add(ridge);
+    mountain.position.set(x,-.38,z);environment.add(mountain);
+  });
+
+  // Pequenas casas medievais espalhadas pelo terreno cinzento.
+  const houseWood=new THREE.MeshStandardMaterial({color:0x554235,roughness:1});
+  const houseRoof=new THREE.MeshStandardMaterial({color:0x302b31,roughness:1});
+  const houseStone=new THREE.MeshStandardMaterial({color:0x777b7d,roughness:1});
+  const houseSpots=[[-7.2,-3.7],[-6.6,4.4],[6.8,-4.1],[7.1,4.5],[-3.8,8.1],[4.1,-8.1]];
+  houseSpots.forEach(([x,z],i)=>{
+    const house=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.9,.95),houseWood);body.position.y=.05;body.castShadow=true;body.receiveShadow=true;house.add(body);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(.92,.72,4),houseRoof);roof.position.y=.86;roof.rotation.y=Math.PI/4;roof.castShadow=true;house.add(roof);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(.2,.48,.035),houseStone);door.position.set(0,-.16,.49);house.add(door);
+    const windowMat=new THREE.MeshStandardMaterial({color:0xd6a85e,emissive:0x5b3511,emissiveIntensity:.45});
+    for(const wx of [-.34,.34]){const win=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.04),windowMat);win.position.set(wx,.18,.49);house.add(win);}
+    house.position.set(x,-.38,z);house.rotation.y=(i%2)*Math.PI/2;environment.add(house);
+  });
+
+  // Neblina baixa e volumétrica contornando a arena, sem encobrir o tabuleiro.
+  const fogGroup=new THREE.Group();scene.add(fogGroup);
+  const fogPuffs=[];
+  const fogMat=new THREE.MeshStandardMaterial({color:0xb7c1ca,transparent:true,opacity:.105,roughness:1,depthWrite:false});
+  const fogShadow=new THREE.MeshStandardMaterial({color:0x65717e,transparent:true,opacity:.13,roughness:1,depthWrite:false});
+  const puffGeo=new THREE.SphereGeometry(1,10,8);
+  const fogRing=[
+    [-5.0,-4.0],[-3.1,-5.2],[0,-5.35],[3.4,-5.0],[5.1,-3.2],[5.35,0],
+    [5.1,3.2],[3.2,5.25],[0,5.4],[-3.4,5.1],[-5.2,3.2],[-5.4,0]
+  ];
+  fogRing.forEach(([x,z],i)=>{
+    for(let layer=0;layer<3;layer++){
+      const puff=new THREE.Mesh(puffGeo,layer===0?fogShadow:fogMat);
+      const angle=(i/ fogRing.length)*Math.PI*2;
+      puff.position.set(x+Math.cos(angle)*layer*.24,-.12+layer*.22,z+Math.sin(angle)*layer*.24);
+      const scale=.75+(i%4)*.16+layer*.12;
+      puff.scale.set(scale,.28+layer*.09,scale*1.15);
+      fogGroup.add(puff);fogPuffs.push({mesh:puff,phase:i*.7+layer*.9});
+    }
+  });
+  const fogPositions=[];
+  let fogSeed=43127;
+  const fogRandom=()=>{fogSeed=(fogSeed*16807)%2147483647;return(fogSeed-1)/2147483646};
+  for(let i=0;i<520;i++){
+    const angle=fogRandom()*Math.PI*2;
+    const radius=5.1+fogRandom()*3.2;
+    fogPositions.push(Math.cos(angle)*radius,-.05+fogRandom()*1.15,Math.sin(angle)*radius);
+  }
+  const fogGeometry=new THREE.BufferGeometry();
+  fogGeometry.setAttribute("position",new THREE.Float32BufferAttribute(fogPositions,3));
+  const fogParticles=new THREE.Points(fogGeometry,new THREE.PointsMaterial({color:0xc0cad3,size:.34,transparent:true,opacity:.2,depthWrite:false,sizeAttenuation:true}));
+  fogGroup.add(fogParticles);
+
   const modelTypes={pawn:"pawn",knight:"horse",bishop:"bishop",rook:"rook",queen:"queen"};
   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
     const p=gameState.board[y]?.[x];if(!p)continue;
@@ -440,18 +530,64 @@ function renderBattle3D(host){
     const model=createStandardChessPieceModel(THREE,modelTypes[p.type]||"pawn",{primaryColor:isLight?0xf0e8d8:0x24262b,accentColor:isLight?0xb9a987:0x090a0d});
     model.scale.setScalar(.72);model.position.set(x-2,.09,y-2);model.rotation.y=isLight?0:Math.PI;board.add(model);
   }
-  let yaw=.18,pitch=.72,distance=9.8,drag=null;
-  const update=()=>{camera.position.set(distance*Math.sin(pitch)*Math.sin(yaw),distance*Math.cos(pitch),distance*Math.sin(pitch)*Math.cos(yaw));camera.lookAt(0,0,0)};
+
+  // Os dois companheiros permanecem juntos, na retaguarda do lado do jogador.
+  const playerAtNorth=gameState.color==="black";
+  const companionZ=playerAtNorth?-4.25:4.25;
+  const facing=playerAtNorth?0:Math.PI;
+  const makemake=createMakemakeBattleModel(THREE,{scale:.78,aura:10});
+  makemake.position.set(-1.05,-.37,companionZ);makemake.rotation.y=facing;scene.add(makemake);
+  const joker=createJokerPawnBattleModel(THREE,{scale:.78});
+  joker.position.set(1.05,-.37,companionZ);joker.rotation.y=facing;scene.add(joker);
+
+  let yaw=.12,pitch=.68,distance=13.8,drag=null;
+  const update=()=>{
+    pitch=Math.max(.22,Math.min(1.35,pitch));
+    camera.position.set(distance*Math.sin(pitch)*Math.sin(yaw),distance*Math.cos(pitch)+1.0,distance*Math.sin(pitch)*Math.cos(yaw));
+    camera.lookAt(0,.05,0);
+  };
   update();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  let frame=0;const draw=()=>{frame=requestAnimationFrame(draw);renderer.render(scene,camera)};draw();
+  let frame=0;
+  const draw=()=>{
+    frame=requestAnimationFrame(draw);
+    const t=performance.now()/1000;
+    makemake.userData.updateAnimation?.(t,10);
+    joker.userData.updateAnimation?.(t);
+    fogPuffs.forEach(({mesh,phase})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x+=Math.sin(t*.18+phase)*.0008});
+    fogParticles.rotation.y=Math.sin(t*.08)*.025;
+    renderer.render(scene,camera);
+  };
+  draw();
+
   let orbitMoved=false,suppressOrbitClick=false;
-  host.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};orbitMoved=false;});
-  host.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)orbitMoved=true;yaw-=dx*.008;pitch=Math.max(.18,Math.min(1.42,pitch-dy*.008));drag={x:e.clientX,y:e.clientY};update()});
-  host.addEventListener("pointerup",()=>{suppressOrbitClick=orbitMoved;drag=null;if(orbitMoved)setTimeout(()=>{suppressOrbitClick=false},0)});
-  host.addEventListener("click",e=>{if(suppressOrbitClick){e.stopPropagation();e.preventDefault()}},true);
-  host._battle3dCleanup=()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.domElement.remove()};
+  const onPointerDown=e=>{drag={x:e.clientX,y:e.clientY};orbitMoved=false};
+  const onPointerMove=e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>3)orbitMoved=true;
+    yaw-=dx*.006;pitch-=dy*.006;drag={x:e.clientX,y:e.clientY};update();
+  };
+  const onPointerUp=()=>{suppressOrbitClick=orbitMoved;drag=null;if(orbitMoved)setTimeout(()=>{suppressOrbitClick=false},0)};
+  const onClick=e=>{if(suppressOrbitClick){e.stopPropagation();e.preventDefault()}};
+  const onWheel=e=>{e.preventDefault();distance=Math.max(9,Math.min(21,distance+e.deltaY*.012));update()};
+  host.addEventListener("pointerdown",onPointerDown);
+  host.addEventListener("pointermove",onPointerMove);
+  host.addEventListener("pointerup",onPointerUp);
+  host.addEventListener("pointerleave",onPointerUp);
+  host.addEventListener("click",onClick,true);
+  host.addEventListener("wheel",onWheel,{passive:false});
+  host._battle3dCleanup=()=>{
+    cancelAnimationFrame(frame);observer.disconnect();
+    host.removeEventListener("pointerdown",onPointerDown);
+    host.removeEventListener("pointermove",onPointerMove);
+    host.removeEventListener("pointerup",onPointerUp);
+    host.removeEventListener("pointerleave",onPointerUp);
+    host.removeEventListener("click",onClick,true);
+    host.removeEventListener("wheel",onWheel);
+    renderer.dispose();renderer.domElement.remove();
+  };
   activeBattle3DCleanup=host._battle3dCleanup;
 }
 
