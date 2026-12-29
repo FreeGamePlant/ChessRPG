@@ -507,7 +507,7 @@ function renderBattle3D(host){
       puff.position.set(x+Math.cos(angle)*layer*.24,-.12+layer*.22,z+Math.sin(angle)*layer*.24);
       const scale=.75+(i%4)*.16+layer*.12;
       puff.scale.set(scale,.28+layer*.09,scale*1.15);
-      fogGroup.add(puff);fogPuffs.push({mesh:puff,phase:i*.7+layer*.9});
+      fogGroup.add(puff);fogPuffs.push({mesh:puff,phase:i*.7+layer*.9,baseX:puff.position.x});
     }
   });
   const fogPositions=[];
@@ -555,7 +555,7 @@ function renderBattle3D(host){
     const t=performance.now()/1000;
     makemake.traverse(object=>object.userData.updateAnimation?.(t,10));
     joker.traverse(object=>object.userData.updateAnimation?.(t));
-    fogPuffs.forEach(({mesh,phase})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x+=Math.sin(t*.18+phase)*.0008});
+    fogPuffs.forEach(({mesh,phase,baseX})=>{mesh.position.y=-.12+Math.sin(t*.42+phase)*.12;mesh.position.x=baseX+Math.sin(t*.18+phase)*.12});
     fogParticles.rotation.y=Math.sin(t*.08)*.025;
     renderer.render(scene,camera);
   };
