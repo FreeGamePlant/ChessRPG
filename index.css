@@ -361,3 +361,9 @@ h2 {
 
 /* Silhuetas bloqueadas sem contextos WebGL adicionais. */
 .locked-piece-silhouette{width:112px;height:112px;display:grid;place-items:center;color:#000;font-family:serif;font-size:82px;line-height:1;text-shadow:0 1px 0 #000;filter:brightness(0);user-select:none}
+
+
+/* Arsenal: prévias 3D reais em um único contexto WebGL compartilhado. */
+#arsenal-cards [data-model-preview]{display:block;width:112px;height:112px;position:relative;z-index:1}
+#arsenal-cards .piece-view{position:relative;overflow:hidden}
+#arsenal-cards .arsenal-preview-canvas{pointer-events:none}
