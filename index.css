@@ -395,3 +395,35 @@ h2 {
 /* A seleção de casas agora é feita por raycasting no tabuleiro 3D real. */
 .battle-board .battle-tile{pointer-events:none!important}
 .battle-board .battle-3d-canvas{pointer-events:auto!important}
+
+
+/* Corrige a regra antiga que mantinha o contador flutuando atrás do botão. */
+.battle-bottom-ui #deployment-count{
+  position:static!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.battle-bottom-ui #begin-battle{
+  position:static!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  flex:0 0 auto;
+  min-width:150px;
+  margin:0!important;
+}
+.battle-bottom-ui{width:max-content;max-width:calc(100vw - 24px);justify-content:center;box-sizing:border-box}
+@media(max-width:700px){
+  .battle-bottom-ui{bottom:8px;gap:9px;padding:8px 10px}
+  .battle-bottom-ui #begin-battle{min-width:125px;padding:9px 10px}
+}
